@@ -1161,6 +1161,7 @@
                 const addConnAvail = document.getElementById('add-conn-wallet-avail');
                 if (addConnAvail) addConnAvail.textContent = bal;
                 const spotifyRow = document.getElementById('spotify-wallet-row');
+                const renewalRow = document.getElementById('renewal-wallet-row');
                 if (renewalRow) renewalRow.style.display = maxAvailableWalletBalance > 0 ? 'block' : 'none';
                 if (spotifyRow) spotifyRow.style.display = maxAvailableWalletBalance > 0 ? 'block' : 'none';
 
@@ -1239,13 +1240,6 @@
             const cap = Math.min(maxAvailableWalletBalance, 45.00);
             spotifyDiscount = clampWalletInput(input, cap);
             updateSpotifyPriceDisplay();
-        }
-
-        function applyMaxSpotifyWallet() {
-            const input = document.getElementById('spotify-wallet-input');
-            if (!input) return;
-            input.value = Math.min(maxAvailableWalletBalance, 45.00).toFixed(2);
-            applySpotifyWalletInput();
         }
 
         function applyMaxSpotifyWallet() {
@@ -1411,6 +1405,8 @@
 
         async function processFreeWalletRenewal() {
             if (!confirm("Redeem your wallet for a free IPTV renewal?")) return;
+            const freeBtn = document.getElementById('free-checkout-btn');
+            if (freeBtn) { freeBtn.disabled = true; freeBtn.textContent = 'Processing...'; }
             try {
                 const response = await fetch('/log_payment', {
                     method: 'POST',
@@ -1429,9 +1425,11 @@
                     window.location.reload();
                 } else {
                     alert('Error applying free subscription: ' + resData.message);
+                    if (freeBtn) { freeBtn.disabled = false; freeBtn.textContent = 'Claim Free IPTV Renewal'; }
                 }
             } catch (e) {
                 alert("Redemption timeout. Please try again.");
+                if (freeBtn) { freeBtn.disabled = false; freeBtn.textContent = 'Claim Free IPTV Renewal'; }
             }
         }
 

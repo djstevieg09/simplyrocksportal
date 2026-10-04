@@ -1815,6 +1815,24 @@ def get_wallet_balance(username):
         return (row['earned_balance'] or 0.0) - (row['spent_balance'] or 0.0)
 
 
+def spend_wallet_credit(cursor, username, amount):
+    """
+    Atomically deduct wallet credit inside the caller's open transaction.
+    The balance check and the deduction happen in ONE statement, so two
+    requests fired at once (e.g. a double-tapped "Claim Free Renewal")
+    can't both spend the same credit. Returns True if the credit was taken.
+    """
+    if amount <= 0:
+        return True
+    cursor.execute("""
+        UPDATE referral_wallets
+        SET spent_balance = spent_balance + ?
+        WHERE LOWER(username) = LOWER(?)
+          AND (earned_balance - spent_balance) >= ? - 0.01
+    """, (amount, username, amount))
+    return cursor.rowcount > 0
+
+
 # --- RENEWAL JOBS: MANUAL LINE EXTENSION QUEUE ---
 # Every paid line renewal (a user's own line, or a referred friend's line)
 # creates a job here. The actual extension has to happen on the real IPTV
@@ -4127,6 +4145,11 @@ def renew_friend_line():
     except ValueError:
         discount_val = 0.0
 
+    # Price comes from the server's own tier table, not whatever the browser sent.
+    base_price = CONNECTION_TIER_PRICES.get(connections, 75.00)
+    # Wallet credit can never be negative or more than the plan costs.
+    discount_val = round(min(max(discount_val, 0.0), base_price), 2)
+
     # Reject a PayPal order_id that's already been logged for any payment.
     if order_id_already_used(order_id):
         return jsonify({'success': False, 'message': 'This order has already been processed.'}), 400
@@ -4136,11 +4159,13 @@ def renew_friend_line():
     if discount_val > real_balance + 0.01:
         return jsonify({'success': False, 'message': 'Wallet discount exceeds your available balance.'}), 400
 
-    # Price comes from the server's own tier table, not whatever the browser sent.
-    base_price = CONNECTION_TIER_PRICES.get(connections, 75.00)
-    expected_amount = max(0.0, base_price - discount_val)
+    expected_amount = round(max(0.0, base_price - discount_val), 2)
 
-    if expected_amount > 0:
+    if expected_amount <= 0:
+        # Fully wallet-funded friend renewal - no PayPal order exists.
+        if not order_id.startswith("WALLET-FREE-FRIEND-"):
+            return jsonify({'success': False, 'message': 'Invalid order reference for free redemption.'}), 400
+    else:
         ok, result = verify_paypal_order(order_id, expected_amount, "GBP")
         if not ok:
             print(f"RENEW_FRIEND_LINE VERIFICATION FAILED for {referrer}: {result}")
@@ -4151,6 +4176,21 @@ def renew_friend_line():
     try:
         with sqlite3.connect(DB_FILE) as conn:
             cursor = conn.cursor()
+
+            # Take the wallet credit first, atomically, so a double-tap can't
+            # spend the same credit twice.
+            if discount_val > 0 and not spend_wallet_credit(cursor, referrer, discount_val):
+                conn.rollback()
+                if expected_amount <= 0:
+                    return jsonify({'success': False, 'message': 'Not enough wallet credit for this renewal.'}), 400
+                print(f"RENEW_FRIEND_LINE WALLET DEDUCTION FAILED for {referrer} (order {order_id}, £{discount_val:.2f})")
+                send_telegram_alert_direct(
+                    f"<b>⚠️ WALLET DEDUCTION FAILED</b>\n"
+                    f"<b>User:</b> <code>{referrer}</code>\n"
+                    f"<b>Order ID:</b> <code>{order_id}</code>\n"
+                    f"£{discount_val:.2f} wallet credit could not be taken - please check their wallet."
+                )
+
             cursor.execute('''
                 INSERT INTO payments (username, order_id, amount, status)
                 VALUES (?, ?, ?, 'Completed')
@@ -4174,14 +4214,6 @@ def renew_friend_line():
                 INSERT INTO referral_transactions (username, friend_username, type, amount)
                 VALUES (?, ?, ?, ?)
             ''', (referrer, friend_username, 'FRIEND_RENEWAL', FRIEND_RENEWAL_BONUS))
-
-            if discount_val > 0:
-                cursor.execute("""
-                    INSERT INTO referral_wallets (username, earned_balance, spent_balance)
-                    VALUES (?, 0.0, ?)
-                    ON CONFLICT(username) DO UPDATE SET
-                        spent_balance = spent_balance + ?
-                """, (referrer, discount_val, discount_val))
 
             conn.commit()
 
@@ -4431,6 +4463,11 @@ def log_payment():
     except ValueError:
         discount_val = 0.0
 
+    # Price comes from the server's own tier table, not whatever the browser sent.
+    base_price = CONNECTION_TIER_PRICES.get(connections, 75.00)
+    # Wallet credit can never be negative or more than the plan costs.
+    discount_val = round(min(max(discount_val, 0.0), base_price), 2)
+
     # Reject a PayPal order_id that's already been logged for any payment.
     if order_id_already_used(order_id):
         return jsonify({'success': False, 'message': 'This order has already been processed.'}), 400
@@ -4441,9 +4478,7 @@ def log_payment():
         if discount_val > real_balance + 0.01:
             return jsonify({'success': False, 'message': 'Wallet discount exceeds your available balance.'}), 400
 
-    # Price comes from the server's own tier table, not whatever the browser sent.
-    base_price = CONNECTION_TIER_PRICES.get(connections, 75.00)
-    expected_amount = max(0.0, base_price - discount_val)
+    expected_amount = round(max(0.0, base_price - discount_val), 2)
 
     if expected_amount <= 0:
         # Free wallet redemption path - no PayPal order exists at all, so there
@@ -4463,18 +4498,24 @@ def log_payment():
         with sqlite3.connect(DB_FILE) as conn:
             cursor = conn.cursor()
 
+            if discount_val > 0 and not spend_wallet_credit(cursor, username, discount_val):
+                conn.rollback()
+                if expected_amount <= 0:
+                    return jsonify({'success': False, 'message': 'Not enough wallet credit for this renewal.'}), 400
+                # PayPal has already taken the rest of the payment, so still
+                # log the renewal - flag it so the admin can check the wallet.
+                print(f"LOG_PAYMENT WALLET DEDUCTION FAILED for {username} (order {order_id}, £{discount_val:.2f})")
+                send_telegram_alert_direct(
+                    f"<b>⚠️ WALLET DEDUCTION FAILED</b>\n"
+                    f"<b>User:</b> <code>{username}</code>\n"
+                    f"<b>Order ID:</b> <code>{order_id}</code>\n"
+                    f"£{discount_val:.2f} wallet credit could not be taken - please check their wallet."
+                )
+
             cursor.execute('''
                 INSERT INTO payments (username, order_id, amount, status)
                 VALUES (?, ?, ?, ?)
             ''', (username, order_id, f"{amount_val:.2f}", 'Pending Manual'))
-
-            if discount_val > 0:
-                cursor.execute('''
-                    INSERT INTO referral_wallets (username, earned_balance, spent_balance)
-                    VALUES (?, 0.0, ?)
-                    ON CONFLICT(username) DO UPDATE SET
-                        spent_balance = spent_balance + ?
-                ''', (username, discount_val, discount_val))
 
             conn.commit()
 

@@ -706,6 +706,12 @@
             <!-- Media search & requests -->
                 <div class="card">
                     <h2>Request a Movie or TV Show</h2>
+                    {% if requests_left is defined %}
+                    <p style="margin: 4px 0 12px; opacity: 0.85;">
+                        Requests left this month: <b>{{ requests_left.movie }}/{{ request_limits.movie }}</b> movies,
+                        <b>{{ requests_left.tv }}/{{ request_limits.tv }}</b> TV shows. Resets on the 1st of each month.
+                    </p>
+                    {% endif %}
                     <div class="search-box">
                         <input type="text" id="search-input" placeholder="Type title here (e.g. Friends)...">
                         <button onclick="searchMedia()">Search</button>
@@ -2397,7 +2403,7 @@
                     alert(resData.message);
                     window.location.reload();
                 } else {
-                    alert('Request failed to save.');
+                    alert(resData.message || 'Request failed to save.');
                     if (btn) { btn.disabled = false; btn.innerText = origText; }
                 }
             } catch (e) {

@@ -216,6 +216,10 @@ FRIEND_RENEWAL_BONUS = 10.00  # GBP for referrer on renewal
 NEW_FRIEND_BONUS = 25.00  # GBP for new referral line
 REFERRAL_LINE_PRICE = 75.00  # GBP price of a new 1-year friend line
 
+# Monthly media request limits per user. Counts reset on the 1st of each
+# month (UK time). Requests an admin deletes don't count towards the limit.
+MONTHLY_REQUEST_LIMITS = {'movie': 5, 'tv': 5}
+
 # Setup instructions sent to the referrer after a new friend line is
 # created, with {username} and {password} filled in automatically at the
 # two points where the guide asks for login credentials. The referrer
@@ -223,7 +227,7 @@ REFERRAL_LINE_PRICE = 75.00  # GBP price of a new 1-year friend line
 # WhatsApp, etc.) - there's no direct email/SMS sending built in.
 REFERRAL_SETUP_INSTRUCTIONS_TEMPLATE = """🔵 AVATAR IPTV
 Firestick App Installation – Quick Guide
-Downloader Code: 1151848
+Downloader Code: 9403064
 🎮 Firestick Remote Button Guide
 Select → Center circle button
 Back → ⬅ button
@@ -238,7 +242,7 @@ Select My Fire TV
 Click About
 Highlight Fire TV Stick
 Press Select 7 times
-✅ Message appears: "You are now a developer"
+✅ Message appears: “You are now a developer”
 
 
 Step 2: Install Downloader App
@@ -269,7 +273,7 @@ Click OK
 Step 5: Install Avatar App Store
 In Downloader, press Select on the URL box
 Enter the code:
-1151848
+9403064
 Click Go
 Wait for the download to complete
 Select Install
@@ -299,8 +303,8 @@ Click Open
 
 Step 8: Log In to Avatar IPTV App Store
 Select Login
-Enter the Username: {username}
-Enter the Password: {password}
+Enter the Username provided by the Avatar IPTV Admin Team: {username}
+Enter the Password provided by the Avatar IPTV Admin Team: {password}
 Press Select to continue
 ✅ Login successful.
 
@@ -324,7 +328,7 @@ Select Open
 Step 11: Add Playlist & Connect to Server
 When Avatar IPTV opens, select Add Playlist
 Choose Main Server
-Enter the Login Credentials:
+Enter the Login Credentials provided by the Admin Team:
 Username: {username}
 Password: {password}
 Click Next
@@ -349,7 +353,7 @@ Select Move to Front
 # they already know, rather than injecting specific values.
 LEGACY_APP_SWITCH_INSTRUCTIONS_TEMPLATE = """🔵 AVATAR IPTV
 Firestick App Installation – Quick Guide
-Downloader Code: 1151848
+Downloader Code: 9403064
 🎮 Firestick Remote Button Guide
 Select → Center circle button
 Back → ⬅ button
@@ -395,7 +399,7 @@ Click OK
 Step 5: Install Avatar App Store
 In Downloader, press Select on the URL box
 Enter the code:
-1151848
+9403064
 Click Go
 Wait for the download to complete
 Select Install
@@ -2327,6 +2331,12 @@ def dashboard():
         cursor.execute("SELECT * FROM requests WHERE username = ? ORDER BY timestamp DESC", (username,))
         user_requests = cursor.fetchall()
 
+        monthly_counts = get_monthly_request_counts(cursor, username)
+        requests_left = {
+            key: max(0, MONTHLY_REQUEST_LIMITS[key] - monthly_counts.get(key, 0))
+            for key in MONTHLY_REQUEST_LIMITS
+        }
+
         cursor.execute("SELECT message FROM announcements WHERE active = 1 ORDER BY created_at DESC LIMIT 1")
         row = cursor.fetchone()
         active_announcement = row['message'] if row else None
@@ -2377,6 +2387,8 @@ def dashboard():
         'dashboard.html',
         username=username,
         requests=user_requests,
+        requests_left=requests_left,
+        request_limits=MONTHLY_REQUEST_LIMITS,
         expiry_date=expiry_display,
         show_warning=show_expiry_warning,
         days_left=days_remaining,
@@ -3058,6 +3070,35 @@ def get_tv_season_episodes():
         return jsonify({'episodes': []})
 
 
+def _month_start_utc_string():
+    """Start of the current month in UK time, as a UTC 'YYYY-MM-DD HH:MM:SS'
+    string comparable with the requests.timestamp column (SQLite
+    CURRENT_TIMESTAMP is UTC)."""
+    try:
+        from zoneinfo import ZoneInfo
+        uk = ZoneInfo('Europe/London')
+        now_uk = datetime.now(uk)
+        start_uk = now_uk.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        start_utc = start_uk.astimezone(ZoneInfo('UTC'))
+    except Exception:
+        start_utc = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return start_utc.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def get_monthly_request_counts(cursor, username):
+    """Return {'movie': n, 'tv': n} requests made by this user this month."""
+    counts = {key: 0 for key in MONTHLY_REQUEST_LIMITS}
+    cursor.execute(
+        "SELECT LOWER(media_type), COUNT(*) FROM requests "
+        "WHERE username = ? AND timestamp >= ? GROUP BY LOWER(media_type)",
+        (username, _month_start_utc_string())
+    )
+    for media_type, n in cursor.fetchall():
+        if media_type in counts:
+            counts[media_type] = n
+    return counts
+
+
 @app.route('/submit_request', methods=['POST'])
 def submit_request():
     """User: submit a movie/TV request, with Telegram alert."""
@@ -3097,9 +3138,24 @@ def submit_request():
     elif season_number:
         scope_label = f" - Season {season_number} (entire season)"
 
+    media_type = media_type.lower()
+    if media_type not in MONTHLY_REQUEST_LIMITS:
+        return jsonify({'success': False, 'message': 'Invalid request type.'}), 400
+
     try:
         with sqlite3.connect(DB_FILE) as conn:
             cursor = conn.cursor()
+
+            limit = MONTHLY_REQUEST_LIMITS[media_type]
+            used = get_monthly_request_counts(cursor, username).get(media_type, 0)
+            if used >= limit:
+                kind = 'movie' if media_type == 'movie' else 'TV show'
+                return jsonify({
+                    'success': False,
+                    'message': f"You've used all {limit} of your {kind} requests this month. "
+                               f"Your requests reset on the 1st of next month."
+                }), 429
+
             cursor.execute('''
                 INSERT INTO requests (username, title, year, media_type, imdb_id, poster, season_number, episode_number)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)

@@ -44,7 +44,20 @@
             border-radius:999px; font-size:10px; padding:1px 6px; font-weight:bold;
         }
 
-        .main-content { flex:1; padding:16px; min-width:0; max-width:1060px; }
+        .main-content { flex:1; padding:16px; min-width:0; max-width:1400px; }
+        .ov-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; }
+        .ov-grid .card { margin-bottom:0; }
+        .ov-wide { grid-column:1 / -1; }
+        .ov-link { font-size:12px; color:#60a5fa; text-decoration:none; white-space:nowrap; }
+        .ov-detail-mob { display:none; }
+        .ov-actions { white-space:nowrap; }
+        @media (max-width:1000px) { .ov-grid { grid-template-columns:1fr; } }
+        @media (max-width:700px) {
+            .ov-hide-mob { display:none; }
+            .ov-detail-mob { display:block; margin-top:2px; }
+            .ov-actions { white-space:normal; }
+            .ov-actions .btn { margin:2px 0; }
+        }
 
         /* Section panels — only active one is shown */
         .admin-section { display:none; }
@@ -131,6 +144,35 @@
         <!-- Main Content -->
         <div class="main-content">
 
+{% macro todo_actions(item) %}
+                                    {% if item.kind == 'renewal_job' %}
+                                        <button class="btn btn-success btn-small" onclick="acceptRenewalJob({{ item.id }})">✓ Accept</button>
+                                    {% elif item.kind == 'connection_upgrade' %}
+                                        <button class="btn btn-success btn-small" onclick="acceptConnectionUpgrade({{ item.id }})">✓ Done</button>
+                                    {% elif item.kind == 'suggestion' %}
+                                        <button class="btn btn-blue btn-small" onclick="showSection('suggestions', document.querySelector('.sidebar-item[onclick*=\'suggestions\']')); loadSuggestions();">View & Reply</button>
+                                    {% elif item.kind == 'new_line_job' %}
+                                        <button class="btn btn-success btn-small" onclick="acceptNewLineJob({{ item.id }})">✓ Accept</button>
+                                    {% elif item.kind == 'request' %}
+                                        <button class="btn btn-success btn-small" onclick="markRequestCompleted({{ item.id }})">Mark Added</button>
+                                        <button class="btn btn-danger btn-small" onclick="deleteRequest({{ item.id }})">Remove</button>
+                                    {% elif item.kind == 'channel_report' %}
+                                        <button class="btn btn-success btn-small" onclick="clearChannelReport({{ item.id }})">Fixed ✓</button>
+                                    {% elif item.kind == 'vod_report' %}
+                                        <button class="btn btn-success btn-small" onclick="clearVodReport({{ item.id }})">Fixed ✓</button>
+                                    {% elif item.kind == 'app_report' %}
+                                        <button class="btn btn-success btn-small" onclick="clearAppReport({{ item.id }})">Resolved ✓</button>
+                                    {% elif item.kind == 'spotify_order' %}
+                                        <button class="btn btn-success btn-small" onclick="markSpotifyUpgraded({{ item.id }})">Mark Upgraded</button>
+                                    {% elif item.kind == 'spotify_expiry' %}
+                                        <button class="btn btn-blue btn-small" onclick="notifyUserTelegram('{{ item.portal_username }}')">💬 Notify</button>
+                                    {% elif item.kind == 'payment' %}
+                                        <button class="btn btn-success btn-small" onclick="markLineAsCompleted({{ item.id }})">Mark Done</button>
+                                    {% elif item.kind == 'expiry_reminder' %}
+                                        <button class="btn btn-blue btn-small" onclick="notifyUserTelegram('{{ item.id }}')">💬 Notify</button>
+                                        <button class="btn btn-success btn-small" onclick="dismissExpiryReminder('{{ item.id }}')">✓ Done</button>
+                                    {% endif %}
+{% endmacro %}
 <div class="admin-section active" id="section-overview">
         <!-- Stats Summary -->
         <div class="card" style="border:1px solid rgba(99,102,241,0.4);">
@@ -144,6 +186,89 @@
                 <div style="background:#0f172a; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:22px; font-weight:900; color:#38bdf8;">{{ stats.pending_requests }}</div><div style="font-size:11px; color:#94a3b8;">Pending Requests</div></div>
                 <div style="background:#0f172a; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:22px; font-weight:900; color:#a78bfa;">{{ stats.active_spotify }}</div><div style="font-size:11px; color:#94a3b8;">Spotify Active</div></div>
                 <div style="background:#0f172a; border-radius:8px; padding:10px; text-align:center;"><div style="font-size:22px; font-weight:900; color:#34d399;">{{ stats.telegram_linked }}</div><div style="font-size:11px; color:#94a3b8;">Telegram Linked</div></div>
+            </div>
+        </div>
+
+        <div class="ov-grid">
+            <!-- Needs action -->
+            <div class="card ov-wide" style="border:1px solid rgba(250,204,21,0.45);">
+                <div class="section-header-row" style="margin-bottom:8px;">
+                    <h2 style="color:#facc15;">📋 Needs action</h2>
+                    <a href="#" class="ov-link" onclick="goSection('todo'); return false;">
+                        {% if admin_todo_list and admin_todo_list|length > 6 %}See all {{ admin_todo_list|length }} →{% else %}Open To-Do List →{% endif %}
+                    </a>
+                </div>
+                {% if admin_todo_list %}
+                <table class="ov-table">
+                    <tbody>
+                        {% for item in admin_todo_list[:6] %}
+                        <tr>
+                            <td><strong>{{ item.label }}</strong><div class="ov-detail-mob muted">{{ item.detail }}</div></td>
+                            <td class="ov-hide-mob" style="font-size:11px; color:#9ca3af;">{{ item.detail }}</td>
+                            <td class="ov-hide-mob" style="font-size:11px; color:#64748b; white-space:nowrap;">{{ item.timestamp }}</td>
+                            <td class="ov-actions" style="text-align:right;">{{ todo_actions(item) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="muted" style="margin:0;">🎉 Nothing outstanding - you're all caught up.</p>
+                {% endif %}
+            </div>
+
+            <!-- Recent payments -->
+            <div class="card">
+                <div class="section-header-row" style="margin-bottom:8px;">
+                    <h2 style="color:#4ade80;">💳 Recent payments</h2>
+                    <a href="#" class="ov-link" onclick="goSection('payments'); return false;">All payments →</a>
+                </div>
+                {% if payment_logs %}
+                <table>
+                    <tbody>
+                        {% for log in payment_logs[:5] %}
+                        <tr>
+                            <td><strong>{{ log.username }}</strong><div class="muted">{{ (log.timestamp or '')[:16] }}</div></td>
+                            <td style="font-weight:bold; color:#cbd5e1; white-space:nowrap;">{{ log.amount }}</td>
+                            <td style="text-align:right;">
+                                {% if 'pending' in (log.status or '').lower() %}<span class="badge-chip badge-chip-yellow">⏳ Pending</span>
+                                {% elif log.status == 'Completed' %}<span class="badge badge-done">✅ Done</span>
+                                {% else %}<span class="badge-chip badge-chip-gray">{{ log.status }}</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="muted" style="margin:0;">No payments yet.</p>
+                {% endif %}
+            </div>
+
+            <!-- Expiring this week -->
+            <div class="card">
+                <div class="section-header-row" style="margin-bottom:8px;">
+                    <h2 style="color:#f87171;" title="Expiring in the next 7 days, or expired in the last 7">⏰ Expiring this week</h2>
+                    <a href="#" class="ov-link" onclick="goSection('expiry'); return false;">Next 31 days →</a>
+                </div>
+                {% set expiring_week = (client_expiration_list or []) | selectattr('days_remaining', 'le', 7) | selectattr('days_remaining', 'ge', -7) | sort(attribute='days_remaining') | list %}
+                {% if expiring_week %}
+                <table>
+                    <tbody>
+                        {% for client in expiring_week[:8] %}
+                        <tr>
+                            <td><strong>{{ client.username }}</strong> {% if client.telegram_linked %}<span title="Telegram linked" style="color:#38bdf8;">✅</span>{% endif %}<div class="muted">{{ client.expiry_date }}</div></td>
+                            <td style="white-space:nowrap;">
+                                {% if client.days_remaining <= 0 %}<span class="badge-chip badge-chip-yellow" style="border-color:rgba(220,38,38,0.5); color:#fecaca;">Expired</span>
+                                {% else %}<span class="badge-chip badge-chip-yellow" style="border-color:rgba(220,38,38,0.5); color:#fecaca;">{{ client.days_remaining }} day{{ 's' if client.days_remaining != 1 else '' }}</span>{% endif %}
+                            </td>
+                            <td style="text-align:right;"><button class="btn btn-blue btn-small" onclick="notifyUserTelegram('{{ client.username }}', {{ client.days_remaining }})">💬 Notify</button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if expiring_week|length > 8 %}<p class="muted" style="margin:6px 0 0;">+ {{ expiring_week|length - 8 }} more</p>{% endif %}
+                {% else %}
+                <p class="muted" style="margin:0;">Nobody expires in the next 7 days (or expired in the last 7).</p>
+                {% endif %}
             </div>
         </div>
 
@@ -187,33 +312,7 @@
                                 <td style="font-size:11px; color:#9ca3af;">{{ item.detail }}</td>
                                 <td style="font-size:11px; color:#9ca3af; white-space:nowrap;">{{ item.timestamp }}</td>
                                 <td style="white-space:nowrap;">
-                                    {% if item.kind == 'renewal_job' %}
-                                        <button class="btn btn-success btn-small" onclick="acceptRenewalJob({{ item.id }})">✓ Accept</button>
-                                    {% elif item.kind == 'connection_upgrade' %}
-                                        <button class="btn btn-success btn-small" onclick="acceptConnectionUpgrade({{ item.id }})">✓ Done</button>
-                                    {% elif item.kind == 'suggestion' %}
-                                        <button class="btn btn-blue btn-small" onclick="showSection('suggestions', document.querySelector('.sidebar-item[onclick*=\'suggestions\']')); loadSuggestions();">View & Reply</button>
-                                    {% elif item.kind == 'new_line_job' %}
-                                        <button class="btn btn-success btn-small" onclick="acceptNewLineJob({{ item.id }})">✓ Accept</button>
-                                    {% elif item.kind == 'request' %}
-                                        <button class="btn btn-success btn-small" onclick="markRequestCompleted({{ item.id }})">Mark Added</button>
-                                        <button class="btn btn-danger btn-small" onclick="deleteRequest({{ item.id }})">Remove</button>
-                                    {% elif item.kind == 'channel_report' %}
-                                        <button class="btn btn-success btn-small" onclick="clearChannelReport({{ item.id }})">Fixed ✓</button>
-                                    {% elif item.kind == 'vod_report' %}
-                                        <button class="btn btn-success btn-small" onclick="clearVodReport({{ item.id }})">Fixed ✓</button>
-                                    {% elif item.kind == 'app_report' %}
-                                        <button class="btn btn-success btn-small" onclick="clearAppReport({{ item.id }})">Resolved ✓</button>
-                                    {% elif item.kind == 'spotify_order' %}
-                                        <button class="btn btn-success btn-small" onclick="markSpotifyUpgraded({{ item.id }})">Mark Upgraded</button>
-                                    {% elif item.kind == 'spotify_expiry' %}
-                                        <button class="btn btn-blue btn-small" onclick="notifyUserTelegram('{{ item.portal_username }}')">💬 Notify</button>
-                                    {% elif item.kind == 'payment' %}
-                                        <button class="btn btn-success btn-small" onclick="markLineAsCompleted({{ item.id }})">Mark Done</button>
-                                    {% elif item.kind == 'expiry_reminder' %}
-                                        <button class="btn btn-blue btn-small" onclick="notifyUserTelegram('{{ item.id }}')">💬 Notify</button>
-                                        <button class="btn btn-success btn-small" onclick="dismissExpiryReminder('{{ item.id }}')">✓ Done</button>
-                                    {% endif %}
+                                    {{ todo_actions(item) }}
                                 </td>
                             </tr>
                             {% endfor %}
@@ -920,6 +1019,10 @@
 
     <script>
         // --- Sidebar navigation ---
+        function goSection(id) {
+            showSection(id, document.querySelector(`.sidebar-item[onclick*="'${id}'"]`));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         function showSection(id, clickedItem) {
             document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));

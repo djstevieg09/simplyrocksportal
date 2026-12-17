@@ -108,7 +108,6 @@
         }
         /* On mobile the sidebar is hidden - show via hamburger only */
         @media (max-width: 900px) {
-            .mob-menu-btn { display: inline-block !important; }
             .mob-section-title { display: inline-block !important; }
         }
         /* Mobile overlay when menu is open */
@@ -154,7 +153,7 @@
             flex: 1;
             padding: 14px 16px;
             min-width: 0;
-            max-width: 860px;
+            max-width: 1320px;
         }
         .dash-section { display: none; }
         .dash-section.active { display: block; }
@@ -342,9 +341,7 @@
         }
                 /* Mobile — portrait and landscape */
         @media (max-width: 900px) {
-            .mob-menu-btn { display: inline-block; }
             .mob-section-title { display: inline-block; }
-            #mob-menu-bar { display: block !important; }
             .dash-sidebar {
                 display: none;
                 position: fixed;
@@ -373,36 +370,62 @@
             .dash-content { padding: 6px 10px; }
             .card { padding: 10px; margin-bottom: 8px; }
         }
+        /* Home page grid */
+        .home-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+        .home-grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+        .home-grid .card, .home-grid-2 .card { margin-bottom:0; display:flex; flex-direction:column; }
+        .home-label { font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:bold; letter-spacing:0.05em; margin-bottom:6px; }
+        .home-big { font-size:24px; font-weight:900; line-height:1.1; }
+        .home-sub { font-size:12px; color:#94a3b8; margin-top:4px; }
+        .home-btn { margin-top:auto; align-self:flex-start; background:#334155; color:#e2e8f0; border:none; padding:7px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; }
+        .home-btn.primary { background:linear-gradient(90deg,#2563eb,#38bdf8); color:#fff; }
+        .home-spacer { height:12px; }
+        .quota-row { display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; margin-bottom:6px; }
+        .quota-bar { flex:1; height:6px; background:#0f172a; border-radius:999px; overflow:hidden; }
+        .quota-bar span { display:block; height:100%; background:linear-gradient(90deg,#16a34a,#4ade80); border-radius:999px; }
+        .quota-bar span.low { background:linear-gradient(90deg,#d97706,#fbbf24); }
+        .quota-bar span.none { background:#ef4444; }
+        .home-list-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #334155; font-size:13px; }
+        .home-list-item:last-child { border-bottom:none; }
+        .home-list-item img { width:32px; height:48px; object-fit:cover; border-radius:4px; background:#0f172a; flex-shrink:0; }
+        .home-list-item .grow { flex:1; min-width:0; }
+        .home-list-item .title { font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .status-badge.done { background-color:rgba(34,197,94,0.2); color:#4ade80; }
+        /* Telegram banner (replaces the old full-screen pop-up) */
+        .tg-banner { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:linear-gradient(90deg, rgba(37,99,235,0.25), rgba(56,189,248,0.12)); border:1px solid rgba(59,130,246,0.5); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+        .tg-banner .tg-text { flex:1; min-width:200px; font-size:13px; color:#cbd5e1; line-height:1.5; }
+        .tg-banner .tg-text b { color:#fff; }
+        .tg-banner .btn-primary { width:auto; padding:8px 14px; font-size:13px; }
+        .tg-banner .tg-later { background:none; border:none; color:#94a3b8; font-size:12px; text-decoration:underline; cursor:pointer; }
+        /* Bottom tab bar - phones only */
+        .bottom-tabs { display:none; }
+        @media (max-width: 900px) {
+            .home-grid { grid-template-columns:1fr 1fr; }
+            .home-grid .card:first-child { grid-column:1 / -1; }
+            .home-grid-2 { grid-template-columns:1fr; }
+            .quota-row span:first-child { width:auto !important; min-width:62px; }
+            .bottom-tabs {
+                display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
+                background:#1e293b; border-top:1px solid #334155;
+                padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+            }
+            .bottom-tabs button {
+                flex:1; background:none; border:none; color:#94a3b8; font-size:10px; font-weight:bold;
+                display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; cursor:pointer;
+            }
+            .bottom-tabs button .ic { font-size:18px; line-height:1; }
+            .bottom-tabs button.active { color:#60a5fa; }
+            body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+        }
 </style>
 </head>
 <body>
 
-    {% if not telegram_linked %}
-    <div id="telegram-link-modal-overlay" style="position:fixed; inset:0; background-color:rgba(0,0,0,0.8); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;">
-        <div style="background-color:#1e293b; border:1px solid rgba(37,99,235,0.6); border-radius:12px; padding:28px 24px; max-width:420px; width:100%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-            <div style="font-size:42px; margin-bottom:6px;">🔔</div>
-            <h2 style="color:#60a5fa; margin:0 0 10px 0; font-size:19px;">Link Your Telegram</h2>
-            <p style="color:#cbd5e1; font-size:13px; line-height:1.6; margin-bottom:18px;">
-                <strong>This is important.</strong> Linking your Telegram means we can message you the moment
-                your requests are added, your line is renewed, or there's an update on your account -
-                so you're never left waiting or wondering what's happening. It only takes a few seconds.
-            </p>
-            <div id="telegram-modal-link-result" style="display:none; margin-bottom:12px;"></div>
-            <button id="telegram-modal-link-btn" onclick="getTelegramLinkFromModal(this)" class="btn-primary" style="width:100%; margin-bottom:10px; box-sizing:border-box;">
-                🔗 Link My Telegram Now
-            </button>
-            <button type="button" onclick="dismissTelegramModal()"
-                    style="background:none; border:none; color:#94a3b8; font-size:12px; text-decoration:underline; cursor:pointer; padding:4px;">
-                Remind me later
-            </button>
-        </div>
-    </div>
-    {% endif %}
 
     {% if show_warning and days_left is not none %}
     <div style="background: linear-gradient(90deg, #b45309, #d97706); color: #ffffff; padding: 10px 14px; text-align: center; font-size: 13px; font-weight: bold;">
         Your IPTV subscription expires in <span style="background-color: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">{{ days_left }} days</span>.
-        <button onclick="document.getElementById('connection-tier-select').scrollIntoView({behavior: 'smooth', block:'center'})"
+        <button onclick="goDash('renew')"
                 style="margin-left: 10px; background-color: #ffffff; color: #b45309; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;">
             Renew Now
         </button>
@@ -473,40 +496,111 @@
         <!-- Main Content -->
         <div class="dash-content">
 
-        <!-- Mobile menu bar (only shows on mobile) -->
-        <div style="display:none;" id="mob-menu-bar" class="mob-menu-bar-inner">
-            <button onclick="toggleMobMenu()" style="width:100%; background:#1e293b; border:1px solid #334155; color:#94a3b8; padding:10px; border-radius:8px; font-size:13px; cursor:pointer; text-align:left; margin-bottom:12px;">
-                ☰ &nbsp; Menu
-            </button>
-        </div>
-
-        <div class="dash-section active" id="dash-home">
-            <!-- Expiry Status Card -->
-        <div class="card" style="border:1px solid {% if days_left is not none %}{% if days_left <= 7 %}rgba(239,68,68,0.6){% elif days_left <= 14 %}rgba(245,158,11,0.5){% else %}rgba(34,197,94,0.4){% endif %}{% else %}rgba(34,197,94,0.4){% endif %}; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <div>
-                    <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:bold; margin-bottom:2px;">Subscription Expiry</div>
-                    <span style="font-size:20px; font-weight:900; color:{% if days_left is not none %}{% if days_left <= 7 %}#f87171{% elif days_left <= 14 %}#fbbf24{% else %}#4ade80{% endif %}{% else %}#4ade80{% endif %};">{{ expiry_date }}</span>
-                    {% if days_left is not none %}
-                    <span style="font-size:12px; color:#94a3b8; margin-left:8px;">
-                        {% if days_left <= 0 %}<span style="color:#f87171; font-weight:bold;">EXPIRED</span>
-                        {% elif days_left <= 7 %}<span style="color:#f87171; font-weight:bold;">{{ days_left }} day{{ 's' if days_left != 1 else '' }} left</span>
-                        {% elif days_left <= 14 %}<span style="color:#fbbf24; font-weight:bold;">{{ days_left }} days left</span>
-                        {% else %}{{ days_left }} days left{% endif %}
-                    </span>
-                    {% endif %}
-                </div>
-                {% if days_left is not none and days_left <= 14 %}
-                <button onclick="showDash('renew', document.querySelector('.dash-nav-item[onclick*=\'renew\']'))"
-                    style="background:linear-gradient(90deg,#2563eb,#38bdf8);color:white;border:none;padding:8px 16px;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;white-space:nowrap;">
-                    Renew Now →
-                </button>
-                {% endif %}
+        {% if not telegram_linked %}
+        <!-- Telegram linking banner (shown until linked; "Later" hides it for this visit) -->
+        <div class="tg-banner" id="telegram-link-modal-overlay">
+            <div style="font-size:26px;">🔔</div>
+            <div class="tg-text">
+                <b>Link your Telegram</b> so we can message you the moment your requests are added,
+                your line is renewed, or there's an update on your account.
+                <div id="telegram-modal-link-result" style="display:none; margin-top:8px;"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button id="telegram-modal-link-btn" onclick="getTelegramLinkFromModal(this)" class="btn-primary">🔗 Link Telegram</button>
+                <button type="button" class="tg-later" onclick="dismissTelegramModal()">Later</button>
             </div>
         </div>
+        <script>
+            try { if (sessionStorage.getItem('tg_banner_hidden') === '1') document.getElementById('telegram-link-modal-overlay').style.display = 'none'; } catch (e) {}
+        </script>
+        {% endif %}
+
+        <div class="dash-section active" id="dash-home">
+            {% set exp_colour = '#4ade80' %}
+            {% set exp_border = 'rgba(34,197,94,0.4)' %}
+            {% if days_left is not none and days_left <= 7 %}{% set exp_colour = '#f87171' %}{% set exp_border = 'rgba(239,68,68,0.6)' %}
+            {% elif days_left is not none and days_left <= 14 %}{% set exp_colour = '#fbbf24' %}{% set exp_border = 'rgba(245,158,11,0.5)' %}{% endif %}
+            <div class="home-grid">
+                <!-- Subscription -->
+                <div class="card" style="border:1px solid {{ exp_border }};">
+                    <div class="home-label">Subscription</div>
+                    {% if days_left is not none %}
+                        {% if days_left <= 0 %}
+                            <div class="home-big" style="color:#f87171;">Expired</div>
+                        {% else %}
+                            <div class="home-big" style="color:{{ exp_colour }};">{{ days_left }} day{{ 's' if days_left != 1 else '' }} left</div>
+                        {% endif %}
+                        <div class="home-sub">Expires {{ expiry_date }}</div>
+                    {% else %}
+                        <div class="home-big" style="color:{{ exp_colour }};">{{ expiry_date }}</div>
+                        <div class="home-sub">&nbsp;</div>
+                    {% endif %}
+                    <div class="home-spacer"></div>
+                    <button class="home-btn {{ 'primary' if days_left is not none and days_left <= 14 else '' }}" onclick="goDash('renew')">
+                        {{ 'Renew Now →' if days_left is not none and days_left <= 14 else 'Renew / Upgrade' }}
+                    </button>
+                </div>
+
+                <!-- Requests left this month -->
+                <div class="card">
+                    <div class="home-label">Requests this month</div>
+                    {% for key, label in [('movie', '🎬 Movies'), ('tv', '📺 TV shows')] %}
+                    {% set left = requests_left[key] %}
+                    {% set lim = request_limits[key] %}
+                    <div class="quota-row">
+                        <span style="width:84px;">{{ label }}</span>
+                        <div class="quota-bar"><span class="{{ 'none' if left == 0 else ('low' if left <= 1 else '') }}" style="width:{{ (left / lim * 100) | round | int }}%;"></span></div>
+                        <b style="width:34px; text-align:right;">{{ left }}/{{ lim }}</b>
+                    </div>
+                    {% endfor %}
+                    <div class="home-sub" style="margin-top:0;">Resets on the 1st of each month</div>
+                    <div class="home-spacer"></div>
+                    <button class="home-btn" onclick="goDash('requests')">Request a title</button>
+                </div>
+
+                <!-- Wallet -->
+                <div class="card">
+                    <div class="home-label">Wallet</div>
+                    <div class="home-big" style="color:#facc15;">£{{ '%.2f' | format(wallet_balance or 0) }}</div>
+                    <div class="home-sub">Earn £{{ '%.0f' | format(new_friend_bonus) }} for every friend you refer</div>
+                    <div class="home-spacer"></div>
+                    <button class="home-btn" onclick="goDash('refer')">Refer a friend</button>
+                </div>
+            </div>
+
+            <div class="home-grid-2">
+                <!-- Latest requests -->
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <div class="home-label" style="margin:0;">Your latest requests</div>
+                        <a href="#" onclick="goDash('requests'); return false;" style="font-size:12px; color:#60a5fa; text-decoration:none;">See all</a>
+                    </div>
+                    {% for req in requests[:3] %}
+                    <div class="home-list-item">
+                        {% if req.poster %}<img src="{{ req.poster }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endif %}
+                        <div class="grow">
+                            <div class="title">{{ req.title }}{% if req.year %} <span style="color:#64748b; font-weight:normal;">({{ req.year }})</span>{% endif %}</div>
+                            <div style="font-size:11px; color:#94a3b8; text-transform:capitalize;">{{ 'TV show' if req.media_type == 'tv' else req.media_type }}{% if req.season_number %} · Season {{ req.season_number }}{% if req.episode_number %}, Ep {{ req.episode_number }}{% endif %}{% endif %}</div>
+                        </div>
+                        <span class="status-badge {{ 'done' if req.status == 'Completed' else '' }}">{{ req.status }}</span>
+                    </div>
+                    {% else %}
+                    <p style="margin:6px 0 0;">You haven't requested anything yet.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Football -->
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <div class="home-label" style="margin:0;">⚽ Your next matches</div>
+                        <a href="#" onclick="goDash('sports'); return false;" style="font-size:12px; color:#60a5fa; text-decoration:none;">Sport</a>
+                    </div>
+                    <div id="home-fixtures"><p style="margin:6px 0 0;">Loading...</p></div>
+                </div>
+            </div>
 
         <!-- What's New -->
-        <div class="card" style="border:1px solid rgba(168,85,247,0.4); margin-bottom:12px;">
+            <div class="card" style="border:1px solid rgba(168,85,247,0.4); margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <h2 style="color:#c084fc; margin:0; font-size:16px;">🆕 What's New</h2>
                 <span style="font-size:11px; color:#64748b;">Latest additions</span>
@@ -519,7 +613,6 @@
             <div id="wn-series" class="wn-grid" style="display:none;"></div>
             <p id="wn-loading" style="font-size:12px; color:#64748b; margin:0;">Loading...</p>
         </div>
-            <p style="color:#94a3b8; font-size:13px; margin:0;">Use the menu on the left to navigate.</p>
         </div>
 
         <div class="dash-section" id="dash-report">
@@ -1314,6 +1407,7 @@
                 return;
             }
 
+            if (typeof paypal === 'undefined') { console.warn('PayPal SDK not loaded'); return; }
             paypal.Buttons({
                 createOrder: function(data, actions) {
                     return actions.order.create({
@@ -1370,6 +1464,7 @@
             const cont = document.getElementById('paypal-button-container');
             if (!cont) return;
             cont.innerHTML = '';
+            if (typeof paypal === 'undefined') { console.warn('PayPal SDK not loaded'); return; }
             paypalButtonInstance = paypal.Buttons({
                 createOrder: function(data, actions) {
                     return actions.order.create({
@@ -1520,6 +1615,7 @@
             const container = document.getElementById('paypal-spotify-container');
             if (!container) return;
             container.innerHTML = '';
+            if (typeof paypal === 'undefined') { console.warn('PayPal SDK not loaded'); return; }
             paypal.Buttons({
                 createOrder: function(data, actions) {
                     const su = document.getElementById('spotify-username').value.trim();
@@ -1573,6 +1669,7 @@
             const container = document.getElementById('paypal-referral-container');
             if (!container) return;
             container.innerHTML = '';
+            if (typeof paypal === 'undefined') { console.warn('PayPal SDK not loaded'); return; }
             paypal.Buttons({
                 createOrder: function(data, actions) {
                     const firstName = document.getElementById('ref-first-name').value.trim();
@@ -1898,6 +1995,7 @@
                 return;
             }
 
+            if (typeof paypal === 'undefined') { console.warn('PayPal SDK not loaded'); return; }
             paypal.Buttons({
                 createOrder: function(data, actions) {
                     return actions.order.create({
@@ -2147,8 +2245,9 @@
 
         // --- Telegram linking modal (shown on every load until linked) ---
         function dismissTelegramModal() {
-            const overlay = document.getElementById('telegram-link-modal-overlay');
-            if (overlay) overlay.remove();
+            const banner = document.getElementById('telegram-link-modal-overlay');
+            if (banner) banner.style.display = 'none';
+            try { sessionStorage.setItem('tg_banner_hidden', '1'); } catch (e) {}
         }
 
         async function getTelegramLinkFromModal(btn) {
@@ -2824,9 +2923,27 @@
             overlay.classList.remove('open');
             if (closeBtn) closeBtn.style.display = 'none';
         }
+        // Open a section by id, keeping the sidebar highlight in step.
+        function goDash(id) {
+            const item = document.querySelector(`.dash-nav-item[onclick*="'${id}'"]`);
+            showDash(id, item);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function syncBottomTabs(id) {
+            const tabs = document.querySelectorAll('.bottom-tabs button[data-tab]');
+            let matched = false;
+            tabs.forEach(b => {
+                const on = b.dataset.tab === id;
+                b.classList.toggle('active', on);
+                if (on) matched = true;
+            });
+            const more = document.getElementById('bottom-tab-more');
+            if (more) more.classList.toggle('active', !matched);
+        }
         function showDash(id, clickedItem) {
             document.querySelectorAll('.dash-section').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.dash-nav-item').forEach(i => i.classList.remove('active'));
+            syncBottomTabs(id);
             const section = document.getElementById('dash-' + id);
             if (section) section.classList.add('active');
             if (clickedItem) {
@@ -2953,6 +3070,46 @@
         };
 
         loadWhatsNew();
+        loadHomeFixtures();
+
+        // Home page: next few matches for the teams this user follows.
+        async function loadHomeFixtures() {
+            const el = document.getElementById('home-fixtures');
+            if (!el) return;
+            try {
+                const resp = await fetch('/sports/next_fixtures');
+                const data = await resp.json();
+                const teams = (data && data.teams) || [];
+                if (!teams.length) {
+                    el.innerHTML = `<p style="margin:6px 0 10px;">Follow your team to see their next matches and which channel they're on.</p>
+                        <button class="home-btn" onclick="goDash('sports')">Follow a team</button>`;
+                    return;
+                }
+                const seen = new Set();
+                let fixtures = [];
+                teams.forEach(t => (t.fixtures || []).forEach(f => {
+                    const key = f.id || (f.home + f.away + f.date);
+                    if (!seen.has(key)) { seen.add(key); fixtures.push(f); }
+                }));
+                fixtures.sort((a, b) => String(a.utc_date || '').localeCompare(String(b.utc_date || '')));
+                fixtures = fixtures.slice(0, 3);
+                if (!fixtures.length) {
+                    el.innerHTML = '<p style="margin:6px 0 0;">No matches in the next 30 days for your teams.</p>';
+                    return;
+                }
+                const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+                el.innerHTML = fixtures.map(f => `
+                    <div class="home-list-item">
+                        <div class="grow">
+                            <div class="title">${esc(f.home)} <span style="color:#64748b; font-weight:normal;">vs</span> ${esc(f.away)}</div>
+                            <div style="font-size:11px; color:#94a3b8;">${esc(f.date)} · <b style="color:#fff;">${esc(f.time)}</b>${f.competition ? ' · ' + esc(f.competition) : ''}</div>
+                        </div>
+                        <span style="font-size:11px; font-weight:bold; color:${f.channel ? '#4ade80' : '#64748b'}; text-align:right;">📺 ${f.channel ? esc(f.channel) : 'TBC'}</span>
+                    </div>`).join('');
+            } catch (e) {
+                el.innerHTML = '<p style="margin:6px 0 0;">Could not load matches.</p>';
+            }
+        }
 
         async function refreshFixtures(btn) {
             const orig = btn.textContent;
@@ -3175,5 +3332,13 @@
                 </div>`).join('');
         }
     </script>
+    <!-- Bottom tab bar (phones only) -->
+    <div class="bottom-tabs" role="navigation" aria-label="Quick navigation">
+        <button data-tab="home" class="active" onclick="goDash('home')"><span class="ic">🏠</span>Home</button>
+        <button data-tab="requests" onclick="goDash('requests')"><span class="ic">🎬</span>Requests</button>
+        <button data-tab="player" onclick="goDash('player')"><span class="ic">📺</span>TV</button>
+        <button data-tab="sports" onclick="goDash('sports')"><span class="ic">⚽</span>Sport</button>
+        <button id="bottom-tab-more" onclick="toggleMobMenu()"><span class="ic">☰</span>More</button>
+    </div>
 </body>
 </html>

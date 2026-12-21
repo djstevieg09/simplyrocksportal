@@ -19,6 +19,8 @@ from datetime import datetime, timedelta
 from queue import Queue
 from threading import Thread
 
+from portal_db import connect_db
+
 import requests
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, Response, stream_with_context, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -236,7 +238,7 @@ Select Move to Front
 
 def init_db():
     """Initialise database structures and ensure schema is up to date."""
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE, row_factory=False) as conn:
         cursor = conn.cursor()
 
         # requests table
@@ -755,6 +757,15 @@ def init_db():
 
         conn.commit()
 
+    # Theme and settings migrations used to run on every dashboard read.
+    # Keep them here so they execute once at process startup.
+    from portal_settings import migrate_portal_settings
+    from portal_themes import migrate_theme_schema
+
+    with connect_db(DB_FILE) as conn:
+        migrate_theme_schema(conn)
+        migrate_portal_settings(conn)
+
 
 # NOTE: the static UK channel seed list has been removed. Live channels are
 # now pulled directly from the real IPTV panel via the "Sync Live Channels
@@ -784,7 +795,7 @@ def log_activity(username, action):
         ip = ''
         ua = ''
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO activity_log (username, action, ip_address, user_agent)
@@ -925,7 +936,7 @@ def send_telegram_message_to_user(username, text):
     useful rather than just silently doing nothing.
     """
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(
@@ -1021,7 +1032,7 @@ def upsert_portal_user_from_panel(username, password, user_info):
     hashed = generate_password_hash(password)
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO portal_users (username, password, expiry_date, expiry_timestamp)
@@ -1147,7 +1158,7 @@ def parse_xtream_title(raw_name):
 
 def get_wallet_balance(username):
     """Real server-side wallet balance lookup - never trust a client-claimed balance."""
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute("""
@@ -1168,7 +1179,7 @@ def accept_renewal_job(job_id):
     into referral_friends if this was a friend renewal, and mark the job
     Completed. Returns (success, message_or_data).
     """
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -1241,7 +1252,7 @@ def accept_new_line_job(job_id):
     time), plus the referral_friends tracking row. Returns
     (success, message_or_data).
     """
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -1433,7 +1444,7 @@ def refresh_team_fixture(team_id, team_name):
             crest_url = ''
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.execute('''
                 UPDATE sports_team_subscriptions
                 SET next_fixture_json = ?, next_channel = ?, fixture_updated_at = CURRENT_TIMESTAMP
@@ -1454,7 +1465,7 @@ def refresh_team_fixture(team_id, team_name):
 def refresh_all_user_fixtures(username):
     """Refresh cached fixtures for all teams a user follows. Called on login."""
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(
@@ -1474,7 +1485,7 @@ def get_epg_credentials():
     Uses the first portal user with a saved iptv_password.
     """
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(
@@ -1520,7 +1531,7 @@ def find_match_channel(home_name, away_name, match_utc_dt):
             return s or ''
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT stream_id, name, category_name FROM live_channels")
@@ -1635,7 +1646,7 @@ def find_match_channel(home_name, away_name, match_utc_dt):
             return s or ''
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT stream_id, name, category_name FROM live_channels")
@@ -1729,7 +1740,7 @@ def send_sports_notifications():
         window_end = now_utc + timedelta(minutes=35)
         date_str = now_utc.strftime('%Y-%m-%d')
 
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT DISTINCT team_id, team_name FROM sports_team_subscriptions")
@@ -1778,7 +1789,7 @@ def send_sports_notifications():
                 channel_line = "📺 Check your TV guide for the channel.\n"
 
             # Find subscribed users for either team
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute('''
@@ -1824,7 +1835,7 @@ def perform_vod_library_sync():
         raise RuntimeError('No customer credentials available for VOD sync.')
     vod_streams = fetch_xtream_api_as_user(DEFAULT_DNS, epg_user, epg_pass, 'get_vod_streams')
     if isinstance(vod_streams, list):
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             for item in vod_streams:
                 raw_name = (item.get('name') or '').strip()
@@ -1860,7 +1871,7 @@ def perform_vod_library_sync():
     # --- Series ---
     series_list = fetch_xtream_api_as_user(DEFAULT_DNS, epg_user, epg_pass, 'get_series')
     if isinstance(series_list, list):
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             for item in series_list:
                 raw_name = (item.get('name') or '').strip()
@@ -1961,7 +1972,7 @@ def auto_match_pending_requests():
     """
     matched_count = 0
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -1974,45 +1985,52 @@ def auto_match_pending_requests():
             }
 
             cursor.execute("SELECT * FROM requests WHERE status = 'Pending'")
-            pending_requests = cursor.fetchall()
+            pending_requests = [dict(row) for row in cursor.fetchall()]
 
-            for req in pending_requests:
-                norm = normalize_title(req['title'])
-                media_type = (req['media_type'] or '').lower()
-                is_matched = False
+        matched_requests = []
+        for req in pending_requests:
+            norm = normalize_title(req['title'])
+            media_type = (req['media_type'] or '').lower()
+            is_matched = False
 
-                if media_type == 'movie':
-                    is_matched = norm in movie_titles
-                elif media_type == 'tv':
-                    if norm not in tv_by_title:
-                        is_matched = False
-                    elif not req['season_number']:
-                        # Whole series requested - title existing is enough.
-                        is_matched = True
-                    else:
-                        # Specific season/episode - do the real, targeted check.
-                        series_id = tv_by_title[norm]
-                        is_matched = series_episode_is_available(
-                            series_id, req['season_number'], req['episode_number']
-                        )
+            if media_type == 'movie':
+                is_matched = norm in movie_titles
+            elif media_type == 'tv':
+                if norm not in tv_by_title:
+                    is_matched = False
+                elif not req['season_number']:
+                    # Whole series requested - title existing is enough.
+                    is_matched = True
+                else:
+                    # Specific season/episode - do the real, targeted check.
+                    series_id = tv_by_title[norm]
+                    is_matched = series_episode_is_available(
+                        series_id, req['season_number'], req['episode_number']
+                    )
 
-                if is_matched:
+            if is_matched:
+                matched_requests.append(req)
+
+        if matched_requests:
+            with connect_db(DB_FILE) as conn:
+                cursor = conn.cursor()
+                for req in matched_requests:
                     cursor.execute(
                         "UPDATE requests SET status = 'Completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?",
                         (req['id'],)
                     )
                     matched_count += 1
+                conn.commit()
 
-                    send_telegram_message_to_user(
-                        req['username'],
-                        f"🎉 Good news! Your request for \"{req['title']}\" has been added to the system."
-                    )
-                    log_activity(
-                        req['username'],
-                        f"Auto-matched request '{req['title']}' as added during library sync"
-                    )
-
-            conn.commit()
+        for req in matched_requests:
+            send_telegram_message_to_user(
+                req['username'],
+                f"🎉 Good news! Your request for \"{req['title']}\" has been added to the system."
+            )
+            log_activity(
+                req['username'],
+                f"Auto-matched request '{req['title']}' as added during library sync"
+            )
     except Exception as e:
         print("AUTO_MATCH_PENDING_REQUESTS ERROR:", e)
 
@@ -2028,7 +2046,7 @@ def cleanup_old_completed_requests(retention_days=30):
     touched by this regardless of age.
     """
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute(f"""
                 DELETE FROM requests
@@ -2047,7 +2065,7 @@ def cleanup_old_completed_requests(retention_days=30):
 def send_renewal_reminders():
     """Send Telegram renewal reminders to users expiring within 7 days."""
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("""
@@ -2076,7 +2094,7 @@ def send_renewal_reminders():
                 f"{os.environ.get('PUBLIC_APP_URL', '').rstrip('/')}/dashboard"
             )
             send_telegram_message_to_user(user['username'], msg)
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.execute(
                     "UPDATE portal_users SET expiry_reminder_dismissed_for = ? WHERE username = ?",
                     (user['expiry_date'], user['username'])
@@ -2116,7 +2134,7 @@ def perform_live_channels_sync():
         category_map = {}
 
     channel_count = 0
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM live_channels")
 
@@ -2238,7 +2256,7 @@ def _sports_fixture_refresh_loop():
     while True:
         try:
             print("SPORTS: Starting scheduled fixture refresh...", flush=True)
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute("SELECT DISTINCT team_id, team_name FROM sports_team_subscriptions")

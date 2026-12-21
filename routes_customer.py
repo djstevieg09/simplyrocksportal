@@ -37,6 +37,7 @@ from portal_core import (
     time,
     url_for,
     verify_xtream_credentials,
+    connect_db,
 )
 from matchday import get_matchday_fixtures, get_primary_matchday
 from portal_settings import get_service_status
@@ -268,7 +269,7 @@ def login():
 
         # Persist IPTV password so TV player works after session restore
         try:
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.execute(
                     "UPDATE portal_users SET iptv_password = ? WHERE LOWER(username) = LOWER(?)",
                     (password, username.lower())
@@ -311,29 +312,30 @@ def login():
                 readable_date = "Active Line"
 
         try:
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-
                 cursor.execute("SELECT alert_sent FROM user_metadata WHERE LOWER(username) = LOWER(?)", (username.lower(),))
                 row = cursor.fetchone()
                 already_sent = row['alert_sent'] if row else 0
 
-                current_time_now = int(time.time())
-                days_left_gate = int((exp_ts - current_time_now) / 86400) if exp_ts > 0 else 999
+            current_time_now = int(time.time())
+            days_left_gate = int((exp_ts - current_time_now) / 86400) if exp_ts > 0 else 999
 
-                if 0 <= days_left_gate <= 7 and not already_sent:
-                    alert_sent_status = 1
-                    countdown_warning_text = (
-                        f"<b>⏳ APPROACHING EXPIRATION</b>\n"
-                        f"<b>User:</b> <code>{username}</code>\n"
-                        f"<b>Expiry:</b> {readable_date}\n"
-                        f"<b>Days Left:</b> {days_left_gate}"
-                    )
-                    send_telegram_alert_direct(countdown_warning_text)
-                else:
-                    alert_sent_status = already_sent if days_left_gate <= 7 else 0
+            if 0 <= days_left_gate <= 7 and not already_sent:
+                alert_sent_status = 1
+                countdown_warning_text = (
+                    f"<b>⏳ APPROACHING EXPIRATION</b>\n"
+                    f"<b>User:</b> <code>{username}</code>\n"
+                    f"<b>Expiry:</b> {readable_date}\n"
+                    f"<b>Days Left:</b> {days_left_gate}"
+                )
+                send_telegram_alert_direct(countdown_warning_text)
+            else:
+                alert_sent_status = already_sent if days_left_gate <= 7 else 0
 
+            with connect_db(DB_FILE) as conn:
+                cursor = conn.cursor()
                 cursor.execute('''
                     INSERT INTO user_metadata (username, expiry_date, expiry_timestamp, alert_sent)
                     VALUES (?, ?, ?, ?) ON CONFLICT(username) DO UPDATE SET
@@ -371,7 +373,7 @@ def get_user_reported_issues(username):
     deleted, so it naturally disappears from this list too.
     """
     issues = []
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -423,7 +425,7 @@ def dashboard():
 
     # Fresh expiry from portal_users
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("""
@@ -449,7 +451,7 @@ def dashboard():
         print("DASHBOARD EXPIRY LOOKUP ERROR:", e)
         expiry_display = session.get('expiry_date', 'Active Line')
 
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -612,7 +614,7 @@ def search_media():
         data = response.json()
 
         try:
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute("SELECT normalized_title, media_type FROM vod_library")
@@ -783,7 +785,7 @@ def submit_request():
         return jsonify({'success': False, 'message': 'Invalid request type.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
 
             limit = MONTHLY_REQUEST_LIMITS[media_type]
@@ -831,7 +833,7 @@ def whats_new():
     if not session.get('logged_in'):
         return jsonify({'movies': [], 'series': []}), 401
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT title, year FROM vod_library WHERE media_type='movie' ORDER BY added_at DESC LIMIT 12")
@@ -880,7 +882,7 @@ def submit_suggestion():
     if len(suggestion) > 1000:
         return jsonify({'success': False, 'message': 'Suggestion too long (max 1000 characters).'}), 400
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.execute(
                 "INSERT INTO suggestions (username, suggestion) VALUES (?, ?)",
                 (username, suggestion)
@@ -909,7 +911,7 @@ def get_my_suggestions():
         return jsonify([]), 401
     username = session.get('username')
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(
@@ -937,7 +939,7 @@ def search_channels():
         return jsonify([])
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             like = f"%{q}%"
@@ -974,7 +976,7 @@ def submit_channel_report():
         return jsonify({'success': False, 'message': 'Missing mandatory ticket data parameters.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO channel_reports (username, channel_name, channel_id, issue_type)
@@ -1036,7 +1038,7 @@ def search_vod_catalog():
         data = resp.json()
 
         try:
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute("SELECT normalized_title, media_type FROM vod_library")
@@ -1109,7 +1111,7 @@ def submit_vod_report():
         scope_label = f" - Season {season_number} (entire season)"
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO vod_reports (username, title, media_type, issue_type, issue_notes, season_number, episode_number)
@@ -1165,7 +1167,7 @@ def submit_app_report():
         final_issue_type = f"Other: {issue_notes[:100]}"
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO app_reports (username, app_name, issue_type, issue_notes)

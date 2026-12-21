@@ -43,6 +43,7 @@ from portal_core import (
     sqlite3,
     string,
     time,
+    connect_db,
 )
 
 
@@ -116,7 +117,7 @@ def admin_reply_suggestion(suggestion_id):
     if not reply:
         return jsonify({'success': False, 'message': 'Reply cannot be empty.'}), 400
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT username, suggestion FROM suggestions WHERE id = ?", (suggestion_id,))
@@ -146,7 +147,7 @@ def admin_get_suggestions():
     if not is_admin():
         return jsonify([]), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM suggestions ORDER BY created_at DESC")
@@ -162,7 +163,7 @@ def admin_accept_connection_upgrade(job_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM connection_upgrade_jobs WHERE id = ?", (job_id,))
@@ -202,7 +203,7 @@ def admin_reassign_referral_friend():
         }), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
 
             cursor.execute(
@@ -230,6 +231,9 @@ def admin_reassign_referral_friend():
                 WHERE LOWER(friend_username) = LOWER(?)
             """, (friend_username.lower(),))
             rows = cursor.fetchall()
+            created_new = False
+            reassigned = False
+            missing_match_message = None
 
             if not rows:
                 cursor.execute("""
@@ -238,65 +242,70 @@ def admin_reassign_referral_friend():
                     VALUES (?, ?, ?, 0)
                 """, (new_referrer, friend_username, 'N/A'))
                 conn.commit()
-
-                action_msg = f"Created referral_friends row: '{friend_username}' now managed by '{new_referrer}'"
-                admin_user = session.get('username', 'admin')
-                log_activity(admin_user, action_msg)
-                send_telegram_alert_direct(
-                    f"<b>👥 NEW MANAGED FRIEND LINK</b>\n"
-                    f"<b>Admin:</b> <code>{admin_user}</code>\n"
-                    f"<b>Friend:</b> <code>{friend_username}</code>\n"
-                    f"<b>Referrer:</b> <code>{new_referrer}</code>"
-                )
-
-                return jsonify({
-                    'success': True,
-                    'message': f"No existing referral record; created new link: '{friend_username}' is now managed by '{new_referrer}'."
-                })
-
-            if old_referrer:
-                cursor.execute("""
-                    UPDATE referral_friends
-                    SET referrer_username = ?
-                    WHERE LOWER(friend_username) = LOWER(?)
-                      AND LOWER(referrer_username) = LOWER(?)
-                """, (new_referrer, friend_username.lower(), old_referrer.lower()))
+                created_new = True
             else:
-                cursor.execute("""
-                    UPDATE referral_friends
-                    SET referrer_username = ?
-                    WHERE LOWER(friend_username) = LOWER(?)
-                """, (new_referrer, friend_username.lower()))
+                if old_referrer:
+                    cursor.execute("""
+                        UPDATE referral_friends
+                        SET referrer_username = ?
+                        WHERE LOWER(friend_username) = LOWER(?)
+                          AND LOWER(referrer_username) = LOWER(?)
+                    """, (new_referrer, friend_username.lower(), old_referrer.lower()))
+                else:
+                    cursor.execute("""
+                        UPDATE referral_friends
+                        SET referrer_username = ?
+                        WHERE LOWER(friend_username) = LOWER(?)
+                    """, (new_referrer, friend_username.lower()))
 
-            if cursor.rowcount == 0:
-                msg = (
-                    f"Friend '{friend_username}' has referral records, but none under "
-                    f"current referrer '{old_referrer}'."
-                    if old_referrer else
-                    "No matching friend record found to reassign."
-                )
-                return jsonify({'success': False, 'message': msg}), 404
+                if cursor.rowcount == 0:
+                    missing_match_message = (
+                        f"Friend '{friend_username}' has referral records, but none under "
+                        f"current referrer '{old_referrer}'."
+                        if old_referrer else
+                        "No matching friend record found to reassign."
+                    )
+                else:
+                    conn.commit()
+                    reassigned = True
 
-            conn.commit()
+        if created_new:
+            action_msg = f"Created referral_friends row: '{friend_username}' now managed by '{new_referrer}'"
+            admin_user = session.get('username', 'admin')
+            log_activity(admin_user, action_msg)
+            send_telegram_alert_direct(
+                f"<b>👥 NEW MANAGED FRIEND LINK</b>\n"
+                f"<b>Admin:</b> <code>{admin_user}</code>\n"
+                f"<b>Friend:</b> <code>{friend_username}</code>\n"
+                f"<b>Referrer:</b> <code>{new_referrer}</code>"
+            )
+            return jsonify({
+                'success': True,
+                'message': f"No existing referral record; created new link: '{friend_username}' is now managed by '{new_referrer}'."
+            })
 
-        admin_user = session.get('username', 'admin')
-        action_msg = (
-            f"Reassigned referral friend '{friend_username}' to referrer '{new_referrer}'"
-            + (f" (from '{old_referrer}')" if old_referrer else "")
-        )
-        log_activity(admin_user, action_msg)
-        send_telegram_alert_direct(
-            f"<b>👥 REFERRAL OWNERSHIP CHANGED</b>\n"
-            f"<b>Admin:</b> <code>{admin_user}</code>\n"
-            f"<b>Friend:</b> <code>{friend_username}</code>\n"
-            f"<b>New Referrer:</b> <code>{new_referrer}</code>\n"
-            + (f"<b>Old Referrer:</b> <code>{old_referrer}</code>" if old_referrer else "")
-        )
+        if missing_match_message:
+            return jsonify({'success': False, 'message': missing_match_message}), 404
 
-        return jsonify({
-            'success': True,
-            'message': f"Friend '{friend_username}' is now managed by '{new_referrer}'."
-        })
+        if reassigned:
+            admin_user = session.get('username', 'admin')
+            action_msg = (
+                f"Reassigned referral friend '{friend_username}' to referrer '{new_referrer}'"
+                + (f" (from '{old_referrer}')" if old_referrer else "")
+            )
+            log_activity(admin_user, action_msg)
+            send_telegram_alert_direct(
+                f"<b>👥 REFERRAL OWNERSHIP CHANGED</b>\n"
+                f"<b>Admin:</b> <code>{admin_user}</code>\n"
+                f"<b>Friend:</b> <code>{friend_username}</code>\n"
+                f"<b>New Referrer:</b> <code>{new_referrer}</code>\n"
+                + (f"<b>Old Referrer:</b> <code>{old_referrer}</code>" if old_referrer else "")
+            )
+
+            return jsonify({
+                'success': True,
+                'message': f"Friend '{friend_username}' is now managed by '{new_referrer}'."
+            })
     except Exception as e:
         print("ADMIN REASSIGN REFERRAL ERROR:", e)
         return jsonify({'success': False, 'message': str(e)}), 500
@@ -314,7 +323,7 @@ def build_admin_todo_list():
     """
     todo_items = []
 
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -509,7 +518,7 @@ def build_client_expiration_list(max_days=31):
     current_timestamp = int(time.time())
     client_expiration_list = []
 
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute("SELECT username, expiry_date, expiry_timestamp, telegram_chat_id FROM portal_users")
@@ -549,7 +558,7 @@ def admin_panel():
     client_expiration_list = build_client_expiration_list()
     admin_todo_list = build_admin_todo_list()
 
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
@@ -693,7 +702,7 @@ def set_announcement():
         return jsonify({'success': False, 'message': 'Message is required.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute("UPDATE announcements SET active = 0")
             cursor.execute("INSERT INTO announcements (message, active) VALUES (?, 1)", (msg,))
@@ -738,7 +747,7 @@ def update_request_status_by_admin(req_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -770,7 +779,7 @@ def admin_delete_request(req_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -802,7 +811,7 @@ def admin_mark_request_ordered(req_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 "UPDATE requests SET requested_from_supplier_at = CURRENT_TIMESTAMP WHERE id = ?",
@@ -822,7 +831,7 @@ def delete_channel_report_by_admin(report_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -851,7 +860,7 @@ def delete_vod_report_by_admin(report_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -880,7 +889,7 @@ def delete_app_report_by_admin(report_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -922,7 +931,7 @@ def adjust_user_credit():
         return jsonify({'success': False, 'message': 'Invalid amount value.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO referral_wallets (username, earned_balance, spent_balance)
@@ -974,14 +983,14 @@ def bulk_credit_all_users():
     secure_admin_username = (os.environ.get('PORTAL_ADMIN_USER') or '').lower()
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT username FROM portal_users")
             all_usernames = [row['username'] for row in cursor.fetchall() if row['username']]
 
         credited_usernames = []
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             for uname in all_usernames:
                 if secure_admin_username and uname.lower() == secure_admin_username:
@@ -1041,7 +1050,7 @@ def create_portal_user():
 
     try:
         hashed = generate_password_hash(password)
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO portal_users (username, password, expiry_date, expiry_timestamp)
@@ -1074,7 +1083,7 @@ def delete_portal_user(username):
             "⚠️ Your portal account has been removed by the admin."
         )
 
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('DELETE FROM portal_users WHERE LOWER(username) = LOWER(?)', (username,))
             if cursor.rowcount == 0:
@@ -1104,7 +1113,7 @@ def reset_portal_user_password():
     hashed = generate_password_hash(new_plain)
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 'UPDATE portal_users SET password = ? WHERE LOWER(username) = LOWER(?)',
@@ -1149,7 +1158,7 @@ def amend_user_expiry():
         return jsonify({'success': False, 'message': 'Expiry date must be YYYY-MM-DD.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 UPDATE portal_users
@@ -1186,7 +1195,7 @@ def add_live_channel():
         return jsonify({'success': False, 'message': 'Name and stream_id are required.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO live_channels (stream_id, name, logo_url)
@@ -1207,7 +1216,7 @@ def delete_live_channel(stream_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('DELETE FROM live_channels WHERE stream_id = ?', (stream_id,))
             if cursor.rowcount == 0:
@@ -1237,7 +1246,7 @@ def admin_search_vod_library():
         return jsonify([])
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             like = f"%{q}%"
@@ -1283,7 +1292,7 @@ def admin_import_vod_library():
     skipped_duplicates = 0
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             for line in lines:
                 match = year_pattern.match(line)
@@ -1337,7 +1346,7 @@ def admin_delete_vod_library_entry(entry_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('DELETE FROM vod_library WHERE id = ?', (entry_id,))
             if cursor.rowcount == 0:
@@ -1522,7 +1531,7 @@ def admin_get_panel_users():
             }), 502
 
         # Get portal usernames for cross-reference
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT LOWER(username) FROM portal_users")
@@ -1553,7 +1562,7 @@ def complete_manual_renewal(payment_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -1679,7 +1688,7 @@ def reveal_spotify_password(order_id):
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT spotify_password FROM spotify_orders WHERE id = ?", (order_id,))
@@ -1710,7 +1719,7 @@ def admin_mark_spotify_order_upgraded(order_id):
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -1762,7 +1771,7 @@ def admin_spotify_change_password(order_id):
         return jsonify({'success': False, 'message': 'New password is required.'}), 400
     try:
         encrypted = encrypt_spotify_password(new_password)
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT portal_username, spotify_username FROM spotify_orders WHERE id = ?", (order_id,))
@@ -1800,7 +1809,7 @@ def admin_spotify_amend_expiry(order_id):
     except ValueError:
         return jsonify({'success': False, 'message': 'Invalid date format — use YYYY-MM-DD.'}), 400
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT portal_username, spotify_username FROM spotify_orders WHERE id = ?", (order_id,))
@@ -1834,7 +1843,7 @@ def admin_spotify_add_user(order_id):
     if not new_email:
         return jsonify({'success': False, 'message': 'Email/username is required.'}), 400
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT portal_username, spotify_username, notes FROM spotify_orders WHERE id = ?", (order_id,))
@@ -1867,7 +1876,7 @@ def admin_spotify_remove_order(order_id):
     if not is_admin():
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT portal_username, spotify_username FROM spotify_orders WHERE id = ?", (order_id,))
@@ -1917,7 +1926,7 @@ def admin_spotify_create_order():
 
     try:
         encrypted = encrypt_spotify_password(spotify_password)
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO spotify_orders
@@ -1997,7 +2006,7 @@ def admin_broadcast_telegram():
     if not message_text:
         return jsonify({'success': False, 'message': 'Message is required.'}), 400
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT username FROM portal_users WHERE telegram_chat_id IS NOT NULL")
@@ -2031,7 +2040,7 @@ def admin_dismiss_expiry_reminder():
         return jsonify({'success': False, 'message': 'Username required.'}), 400
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(
@@ -2066,7 +2075,7 @@ def admin_search_wallets():
     q = (request.args.get('q') or '').strip()
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             if q:

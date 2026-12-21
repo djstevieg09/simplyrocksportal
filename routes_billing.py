@@ -24,6 +24,7 @@ from portal_core import (
     sqlite3,
     string,
     time,
+    connect_db,
 )
 
 # --- PAYPAL SERVER-SIDE VERIFICATION CONFIG ---
@@ -262,7 +263,7 @@ def verify_paypal_order(order_id, expected_amount, expected_currency="GBP"):
 
 def order_id_already_used(order_id):
     """Prevent replay: has this order_id already been logged in payments?"""
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT 1 FROM payments WHERE order_id = ?", (order_id,))
         return cursor.fetchone() is not None
@@ -298,7 +299,7 @@ def create_renewal_job(username, renewal_type, connections, order_id, amount, re
     the new job's id (or None on failure) so callers can build a Telegram
     action button for it."""
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO renewal_jobs (username, renewal_type, referrer_username, connections, order_id, amount, status)
@@ -325,7 +326,7 @@ def _clean_name_part(value):
 def friend_username_is_taken(username):
     """Checks both real accounts and other still-pending jobs, so two
     referrals for people with the same name can't collide."""
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT 1 FROM portal_users WHERE LOWER(username) = LOWER(?)",
@@ -389,7 +390,7 @@ def get_referral_friends():
     now_ts = int(time.time())
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
 
@@ -474,7 +475,7 @@ def add_connection():
             real_balance = get_wallet_balance(username)
             if discount_redeemed > real_balance + 0.01:
                 return jsonify({'success': False, 'message': 'Insufficient wallet credit.'}), 400
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.execute('''
                     INSERT INTO referral_wallets (username, earned_balance, spent_balance)
                     VALUES (?, 0.0, ?)
@@ -483,7 +484,7 @@ def add_connection():
                 conn.commit()
 
         # Create a job for the admin to action
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.execute('''
                 INSERT INTO connection_upgrade_jobs
                     (username, order_id, amount, discount_used, status)
@@ -565,22 +566,18 @@ def renew_friend_line():
     amount_val = expected_amount
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
 
             # Take the wallet credit first, atomically, so a double-tap can't
             # spend the same credit twice.
+            wallet_deduction_failed = False
             if discount_val > 0 and not spend_wallet_credit(cursor, referrer, discount_val):
                 conn.rollback()
+                wallet_deduction_failed = True
                 if expected_amount <= 0:
                     return jsonify({'success': False, 'message': 'Not enough wallet credit for this renewal.'}), 400
                 print(f"RENEW_FRIEND_LINE WALLET DEDUCTION FAILED for {referrer} (order {order_id}, £{discount_val:.2f})")
-                send_telegram_alert_direct(
-                    f"<b>⚠️ WALLET DEDUCTION FAILED</b>\n"
-                    f"<b>User:</b> <code>{referrer}</code>\n"
-                    f"<b>Order ID:</b> <code>{order_id}</code>\n"
-                    f"£{discount_val:.2f} wallet credit could not be taken - please check their wallet."
-                )
 
             cursor.execute('''
                 INSERT INTO payments (username, order_id, amount, status)
@@ -607,6 +604,14 @@ def renew_friend_line():
             ''', (referrer, friend_username, 'FRIEND_RENEWAL', FRIEND_RENEWAL_BONUS))
 
             conn.commit()
+
+        if wallet_deduction_failed:
+            send_telegram_alert_direct(
+                f"<b>⚠️ WALLET DEDUCTION FAILED</b>\n"
+                f"<b>User:</b> <code>{referrer}</code>\n"
+                f"<b>Order ID:</b> <code>{order_id}</code>\n"
+                f"£{discount_val:.2f} wallet credit could not be taken - please check their wallet."
+            )
 
         # Create the job the admin will accept to actually extend the
         # friend's line on the real panel (see accept_renewal_job()).
@@ -655,7 +660,7 @@ def remove_managed_friend():
 
     referrer = session.get('username')
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 DELETE FROM referral_friends
@@ -739,22 +744,18 @@ def log_payment():
     amount_val = expected_amount
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
 
+            wallet_deduction_failed = False
             if discount_val > 0 and not spend_wallet_credit(cursor, username, discount_val):
                 conn.rollback()
+                wallet_deduction_failed = True
                 if expected_amount <= 0:
                     return jsonify({'success': False, 'message': 'Not enough wallet credit for this renewal.'}), 400
                 # PayPal has already taken the rest of the payment, so still
                 # log the renewal - flag it so the admin can check the wallet.
                 print(f"LOG_PAYMENT WALLET DEDUCTION FAILED for {username} (order {order_id}, £{discount_val:.2f})")
-                send_telegram_alert_direct(
-                    f"<b>⚠️ WALLET DEDUCTION FAILED</b>\n"
-                    f"<b>User:</b> <code>{username}</code>\n"
-                    f"<b>Order ID:</b> <code>{order_id}</code>\n"
-                    f"£{discount_val:.2f} wallet credit could not be taken - please check their wallet."
-                )
 
             cursor.execute('''
                 INSERT INTO payments (username, order_id, amount, status)
@@ -762,6 +763,14 @@ def log_payment():
             ''', (username, order_id, f"{amount_val:.2f}", 'Pending Manual'))
 
             conn.commit()
+
+        if wallet_deduction_failed:
+            send_telegram_alert_direct(
+                f"<b>⚠️ WALLET DEDUCTION FAILED</b>\n"
+                f"<b>User:</b> <code>{username}</code>\n"
+                f"<b>Order ID:</b> <code>{order_id}</code>\n"
+                f"£{discount_val:.2f} wallet credit could not be taken - please check their wallet."
+            )
 
         # Create the job the admin will accept to actually extend this
         # account's expiry on the real panel (see accept_renewal_job()).
@@ -837,7 +846,7 @@ def buy_spotify():
     try:
         encrypted_sp = encrypt_spotify_password(sp)
 
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
 
             cursor.execute('''
@@ -925,7 +934,7 @@ def create_referral_line():
         # Password: 8 characters, lowercase letters and numbers only.
         plain_password = generate_friend_password()
 
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
 
             cursor.execute('''

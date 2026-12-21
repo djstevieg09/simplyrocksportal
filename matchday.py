@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from portal_db import connect_db
+
 LONDON = ZoneInfo("Europe/London")
 
 
@@ -83,7 +85,7 @@ def lookup_channel_record(db_file, channel_name):
     if not name:
         return None
     try:
-        with sqlite3.connect(db_file) as conn:
+        with connect_db(db_file) as conn:
             conn.row_factory = sqlite3.Row
             row = conn.execute(
                 """
@@ -157,7 +159,7 @@ def get_matchday_fixtures(db_file, username, when=None):
     matches = []
     seen = set()
     try:
-        with sqlite3.connect(db_file) as conn:
+        with connect_db(db_file) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """

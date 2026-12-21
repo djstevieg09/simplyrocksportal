@@ -19,11 +19,11 @@ from portal_core import (
     session,
     sqlite3,
     timedelta,
+    connect_db,
 )
 from portal_themes import (
     apply_subscribe_theme,
     apply_unsubscribe_theme,
-    backfill_missing_crests,
     default_crest_url,
     store_crest_url,
 )
@@ -131,8 +131,7 @@ def sports_my_teams():
     if not session.get('logged_in'):
         return jsonify({'teams': []}), 401
     username = session.get('username')
-    backfill_missing_crests(DB_FILE, username)
-    with sqlite3.connect(DB_FILE) as conn:
+    with connect_db(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute(
@@ -162,7 +161,7 @@ def sports_subscribe():
     if not team_id or not team_name:
         return jsonify({'success': False, 'message': 'Missing team info'}), 400
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.execute(
                 'INSERT OR IGNORE INTO sports_team_subscriptions (username, team_id, team_name, league, crest_url) VALUES (?,?,?,?,?)',
                 (username, team_id, team_name, league, crest_url)
@@ -190,7 +189,7 @@ def sports_unsubscribe():
     username = session.get('username')
     team_id = data.get('team_id')
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.execute(
                 'DELETE FROM sports_team_subscriptions WHERE username = ? AND team_id = ?',
                 (username, team_id)
@@ -222,8 +221,7 @@ def sports_next_fixtures():
 
     username = session.get('username')
     try:
-        backfill_missing_crests(DB_FILE, username)
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(

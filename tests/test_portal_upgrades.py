@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 
 TEST_DB = os.path.join(tempfile.gettempdir(), "simplyrocks_upgrade_test.db")
 os.environ["PORTAL_DB_FILE"] = TEST_DB
-if os.path.exists(TEST_DB):
-    os.remove(TEST_DB)
+from portal_db import remove_sqlite_files  # noqa: E402
+remove_sqlite_files(TEST_DB)
 
 from matchday import get_matchday_fixtures, london_today  # noqa: E402
 from portal_core import DB_FILE, init_db  # noqa: E402
@@ -41,8 +41,7 @@ def _today_utc_kickoff(hour_london=15):
 
 class UpgradeTests(unittest.TestCase):
     def setUp(self):
-        if os.path.exists(TEST_DB):
-            os.remove(TEST_DB)
+        remove_sqlite_files(TEST_DB)
         init_db()
         app.config["TESTING"] = True
         app.config["SESSION_COOKIE_SECURE"] = False
@@ -83,8 +82,7 @@ class UpgradeTests(unittest.TestCase):
 
     def test_portal_settings_migration_is_idempotent(self):
         legacy = os.path.join(tempfile.gettempdir(), "simplyrocks_legacy_settings.db")
-        if os.path.exists(legacy):
-            os.remove(legacy)
+        remove_sqlite_files(legacy)
         conn = sqlite3.connect(legacy)
         conn.execute(
             """

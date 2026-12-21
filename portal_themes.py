@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
+from portal_db import connect_db
 from portal_settings import get_admin_overlay_settings
 from seasonal_themes import overlay_payload, seasonal_catalog, seasonal_palette
 from team_themes import club_theme_catalog, default_palette, light_palette, lookup_palette
@@ -74,26 +75,48 @@ def migrate_theme_schema(conn):
 
 
 def _connect(db_file):
-    conn = sqlite3.connect(db_file)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return connect_db(db_file)
+
+
+def _row_value(row, key, default=None):
+    try:
+        if key in row.keys():
+            value = row[key]
+            return default if value is None else value
+    except Exception:
+        pass
+    return default
 
 
 def list_followed_teams(db_file, username):
-    with _connect(db_file) as conn:
-        migrate_theme_schema(conn)
-        rows = conn.execute(
-            """
-            SELECT team_id, team_name, league, crest_url
-            FROM sports_team_subscriptions
-            WHERE username = ?
-            ORDER BY team_name
-            """,
-            (username,),
-        ).fetchall()
+    rows = []
+    try:
+        with _connect(db_file) as conn:
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT team_id, team_name, league, crest_url
+                    FROM sports_team_subscriptions
+                    WHERE username = ?
+                    ORDER BY team_name
+                    """,
+                    (username,),
+                ).fetchall()
+            except sqlite3.OperationalError:
+                rows = conn.execute(
+                    """
+                    SELECT team_id, team_name, league
+                    FROM sports_team_subscriptions
+                    WHERE username = ?
+                    ORDER BY team_name
+                    """,
+                    (username,),
+                ).fetchall()
+    except sqlite3.OperationalError:
+        return []
     teams = []
     for row in rows:
-        crest = row["crest_url"] or default_crest_url(row["team_id"])
+        crest = _row_value(row, "crest_url") or default_crest_url(row["team_id"])
         palette = lookup_palette(row["team_id"], row["team_name"])
         teams.append({
             "team_id": row["team_id"],
@@ -115,33 +138,46 @@ def get_theme_preference(db_file, username):
         "overlay_season": None,
         "overlay_explicit": False,
     }
-    with _connect(db_file) as conn:
-        migrate_theme_schema(conn)
-        row = conn.execute(
-            """
-            SELECT theme_mode, theme_team_id, theme_team_name, theme_seasonal_id,
-                   overlay_mode, overlay_season, overlay_explicit
-            FROM user_theme_preferences
-            WHERE LOWER(username) = LOWER(?)
-            """,
-            (username,),
-        ).fetchone()
+    row = None
+    try:
+        with _connect(db_file) as conn:
+            try:
+                row = conn.execute(
+                    """
+                    SELECT theme_mode, theme_team_id, theme_team_name, theme_seasonal_id,
+                           overlay_mode, overlay_season, overlay_explicit
+                    FROM user_theme_preferences
+                    WHERE LOWER(username) = LOWER(?)
+                    """,
+                    (username,),
+                ).fetchone()
+            except sqlite3.OperationalError:
+                row = conn.execute(
+                    """
+                    SELECT *
+                    FROM user_theme_preferences
+                    WHERE LOWER(username) = LOWER(?)
+                    """,
+                    (username,),
+                ).fetchone()
+    except sqlite3.OperationalError:
+        return empty
     if not row:
         return empty
-    mode = (row["theme_mode"] or "default").strip().lower()
+    mode = (_row_value(row, "theme_mode", "default") or "default").strip().lower()
     if mode not in ("default", "light", "team", "seasonal"):
         mode = "default"
-    overlay_mode = (row["overlay_mode"] or "off").strip().lower()
+    overlay_mode = (_row_value(row, "overlay_mode", "off") or "off").strip().lower()
     if overlay_mode not in ("off", "auto", "manual"):
         overlay_mode = "off"
-    overlay_explicit = bool(row["overlay_explicit"]) if "overlay_explicit" in row.keys() else False
+    overlay_explicit = bool(_row_value(row, "overlay_explicit", False))
     return {
         "theme_mode": mode,
-        "theme_team_id": row["theme_team_id"],
-        "theme_team_name": row["theme_team_name"],
-        "theme_seasonal_id": row["theme_seasonal_id"],
+        "theme_team_id": _row_value(row, "theme_team_id"),
+        "theme_team_name": _row_value(row, "theme_team_name"),
+        "theme_seasonal_id": _row_value(row, "theme_seasonal_id"),
         "overlay_mode": overlay_mode,
-        "overlay_season": row["overlay_season"],
+        "overlay_season": _row_value(row, "overlay_season"),
         "overlay_explicit": overlay_explicit,
     }
 
@@ -212,7 +248,6 @@ def save_theme_preference(
         seasonal_id = None
 
     with _connect(db_file) as conn:
-        migrate_theme_schema(conn)
         conn.execute(
             """
             INSERT INTO user_theme_preferences (
@@ -493,7 +528,6 @@ def store_crest_url(db_file, username, team_id, crest_url):
     if not crest:
         return
     with _connect(db_file) as conn:
-        migrate_theme_schema(conn)
         conn.execute(
             """
             UPDATE sports_team_subscriptions
@@ -507,7 +541,6 @@ def store_crest_url(db_file, username, team_id, crest_url):
 
 def backfill_missing_crests(db_file, username=None):
     with _connect(db_file) as conn:
-        migrate_theme_schema(conn)
         if username:
             rows = conn.execute(
                 """
@@ -544,7 +577,6 @@ def update_team_crest_from_match(db_file, team_id, crest_url):
     if not crest:
         return
     with _connect(db_file) as conn:
-        migrate_theme_schema(conn)
         conn.execute(
             """
             UPDATE sports_team_subscriptions

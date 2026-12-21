@@ -125,6 +125,7 @@
             <div class="sidebar-item" onclick="showSection('faults', this)"><span>⚠️</span><span>Fault Reports</span></div>
             <div class="sidebar-item" onclick="showSection('vod', this)"><span>📼</span><span>VOD Library</span></div>
             <div class="sidebar-item" onclick="showSection('announcement', this)"><span>📣</span><span>Announcement</span></div>
+            <div class="sidebar-item" onclick="showSection('portal', this)"><span>🟢</span><span>Portal Controls</span></div>
 
             <div class="sidebar-section-label">Users</div>
             <div class="sidebar-item" onclick="showSection('expiry', this)"><span>📅</span><span>Client Expiry</span></div>
@@ -366,6 +367,56 @@
 
         <!-- Expiration matrix -->
 </div><!-- end prev -->
+        <div class="admin-section" id="section-portal">
+        <div class="card" style="border:1px solid rgba(56,189,248,0.4);">
+            <div class="section-header-row">
+                <h2 style="color:#38bdf8;">Site-wide seasonal overlay</h2>
+                <span class="pill-info">Customers inherit this unless they choose their own</span>
+            </div>
+            <p style="font-size:12px; color:#94a3b8;">
+                Current site overlay:
+                <span id="admin-overlay-current" style="color:#e5e7eb; font-weight:bold;">
+                    {% if admin_overlay.overlay_mode == 'auto' %}
+                        Auto UK dates{% if admin_overlay.auto_season %} ({{ admin_overlay.overlay_name or admin_overlay.auto_season }}){% endif %}
+                    {% elif admin_overlay.overlay_mode == 'manual' %}
+                        Forced: {{ admin_overlay.overlay_name or admin_overlay.overlay_season }}
+                    {% else %}
+                        Off
+                    {% endif %}
+                </span>
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <button type="button" class="btn btn-blue" onclick="saveAdminOverlay('off')">Off</button>
+                <button type="button" class="btn btn-blue" onclick="saveAdminOverlay('auto')">Auto UK dates</button>
+            </div>
+            <label class="section-title">Force a seasonal overlay</label>
+            <select id="admin-overlay-season" class="form-field">
+                {% for season in seasonal_catalog %}
+                <option value="{{ season.id }}" {% if admin_overlay.overlay_season == season.id %}selected{% endif %}>{{ season.name }} — {{ season.overlay_label }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" class="btn btn-blue" style="width:100%;" onclick="saveAdminOverlay('manual')">Force selected overlay</button>
+        </div>
+        <div class="card" style="border:1px solid rgba(34,197,94,0.4);">
+            <div class="section-header-row">
+                <h2 style="color:#4ade80;">Live service status</h2>
+                <span class="pill-info">Shown in the customer top bar</span>
+            </div>
+            <p style="font-size:12px; color:#94a3b8;">
+                Current status:
+                <span id="admin-status-current" style="color:#e5e7eb; font-weight:bold;">{{ service_status.label }}</span>
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <button type="button" class="btn btn-success" onclick="selectAdminStatus('green')">Green · Operational</button>
+                <button type="button" class="btn btn-blue" onclick="selectAdminStatus('amber')">Amber · Minor Issues</button>
+                <button type="button" class="btn btn-danger" onclick="selectAdminStatus('red')">Red · Outage / Maintenance</button>
+            </div>
+            <input type="hidden" id="admin-status-value" value="{{ service_status.status }}">
+            <label class="section-title">Optional short note (shown when amber or red)</label>
+            <input type="text" id="admin-status-note" class="form-field" maxlength="240" value="{{ service_status.note or '' }}" placeholder="e.g. Sky Sports EPG is delayed until 18:00">
+            <button type="button" class="btn btn-blue" style="width:100%;" onclick="saveAdminStatus(this)">Save service status</button>
+        </div>
+</div>
         <div class="admin-section" id="section-expiry">
         <div class="card">
             <div class="section-header-row" style="margin-bottom:8px; border-bottom:1px solid rgba(148,163,184,0.25); padding-bottom:6px;">
@@ -1040,6 +1091,54 @@
                 if (item) showSection(saved, item);
             }
         });
+
+        function saveAdminOverlay(mode) {
+            const season = document.getElementById('admin-overlay-season');
+            fetch('/admin/set_seasonal_overlay', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    overlay_mode: mode,
+                    overlay_season: season ? season.value : ''
+                })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    alert('Site seasonal overlay updated.');
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + (data.message || 'Could not save overlay.'));
+                }
+            }).catch(() => alert('Could not save overlay.'));
+        }
+        function selectAdminStatus(status) {
+            const field = document.getElementById('admin-status-value');
+            if (field) field.value = status;
+        }
+        function saveAdminStatus(btn) {
+            const status = (document.getElementById('admin-status-value') || {}).value || 'green';
+            const note = (document.getElementById('admin-status-note') || {}).value || '';
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Saving...';
+            fetch('/admin/set_service_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: status, note: note })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    alert('Service status updated.');
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + (data.message || 'Could not save status.'));
+                    btn.disabled = false;
+                    btn.innerText = orig;
+                }
+            }).catch(() => {
+                alert('Could not save status.');
+                btn.disabled = false;
+                btn.innerText = orig;
+            });
+        }
 
         // --- Announcements ---
         function saveAnnouncement(btn) {

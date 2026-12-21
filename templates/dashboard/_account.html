@@ -1,0 +1,140 @@
+        <div class="dash-section" id="dash-account">
+            <div class="card" id="account-theme-card" style="border:1px solid var(--border-color);">
+                <h2>Appearance / Portal Theme</h2>
+                <p>Loading theme...</p>
+            </div>
+            <!-- Account Details -->
+            <div class="card" style="border:1px solid rgba(99,102,241,0.4);">
+                <h2 style="color:#818cf8;">Account Details</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:4px;">
+                    <div>
+                        <div class="section-title">Username</div>
+                        <div style="font-size:15px; font-weight:bold; color:#fff; font-family:monospace; background:var(--bg-main); padding:8px 10px; border-radius:6px;">{{ username }}</div>
+                    </div>
+                    <div>
+                        <div class="section-title">Password</div>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <div id="account-password-display" style="font-size:15px; font-weight:bold; color:#fff; font-family:monospace; background:var(--bg-main); padding:8px 10px; border-radius:6px; flex:1; letter-spacing:0.1em;">••••••••</div>
+                            <button onclick="toggleAccountPassword(this)" style="background:var(--bg-muted); border:none; color:var(--text-muted); padding:8px 10px; border-radius:6px; cursor:pointer; font-size:12px; white-space:nowrap;">Show</button>
+                        </div>
+                    </div>
+                </div>
+                <p style="font-size:11px; color:var(--text-dim); margin:8px 0 0 0;">These are your IPTV credentials — use them in TiviMate, the TV Player, or any other compatible app.</p>
+            </div>
+            <!-- Wallet card -->
+                <div class="card" style="border:1px solid rgba(34, 197, 94, 0.4);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span class="section-title" style="color:#4ade80;">Referral Wallet</span>
+                            <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display-4">0.00</span></span>
+                        </div>
+                    </div>
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
+                        Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
+                    </p>
+                </div>
+            <!-- Rewards & Purchase history -->
+                <div class="card" style="border:1px solid rgba(148,163,184,0.5);">
+                    <h2>Rewards & Purchase History</h2>
+                    <p style="font-size:12px; color:var(--text-muted);">
+                        Track your referral rewards and latest purchases.
+                    </p>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:12px; margin-bottom:10px;">
+                        <div style="flex:1; min-width:120px;">
+                            <div class="section-title">Total Earned</div>
+                            <div style="font-size:18px; font-weight:800; color:#4ade80;">
+                                £{{ "%.2f"|format(total_earned or 0.0) }}
+                            </div>
+                        </div>
+                        <div style="flex:1; min-width:120px;">
+                            <div class="section-title">Total Spent (Wallet)</div>
+                            <div style="font-size:18px; font-weight:800; color:#f97316;">
+                                £{{ "%.2f"|format(total_spent or 0.0) }}
+                            </div>
+                        </div>
+                    </div>
+                    <h3 style="font-size:13px; margin-top:6px;">Recent Purchases</h3>
+                    <div style="max-height:140px; overflow-y:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Order</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>When</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if payments %}
+                                    {% for p in payments %}
+                                    <tr>
+                                        <td style="font-family:monospace; font-size:11px;">{{ p.order_id }}</td>
+                                        <td>{{ p.amount }}</td>
+                                        <td>{{ p.status }}</td>
+                                        <td style="font-size:11px; color:var(--text-muted);">{{ p.timestamp }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" style="text-align:center; color:var(--text-dim); padding:8px;">No purchases recorded yet.</td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 style="font-size:13px; margin-top:12px;">Recent Referral Earnings</h3>
+                    <div style="max-height:140px; overflow-y:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Friend</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>When</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if referral_history %}
+                                    {% for r in referral_history %}
+                                    <tr>
+                                        <td>{{ r.friend_username or '-' }}</td>
+                                        <td>
+                                            {% if r.type == 'NEW_FRIEND' %}
+                                                New Friend Bonus
+                                            {% elif r.type == 'FRIEND_RENEWAL' %}
+                                                Renewal Bonus
+                                            {% else %}
+                                                {{ r.type }}
+                                            {% endif %}
+                                        </td>
+                                        <td style="color:#4ade80; font-weight:bold;">
+                                            £{{ "%.2f"|format(r.amount) }}
+                                        </td>
+                                        <td style="font-size:11px; color:var(--text-muted);">{{ r.timestamp }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" style="text-align:center; color:var(--text-dim); padding:8px; font-size:12px;">
+                                        No referral rewards earned yet.
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- Telegram linking -->
+                <div class="card" style="border:1px solid rgba(37,99,235,0.4);">
+                    <h2 style="color:var(--link);">Telegram Notifications</h2>
+                    {% if telegram_linked %}
+                        <p style="color:#4ade80;">✅ Your Telegram is linked. You'll get updates here about your requests and renewals.</p>
+                    {% else %}
+                        <p>Link your Telegram so we can message you directly about your requests, renewals, and account.</p>
+                        <button onclick="getTelegramLink(this)" class="btn-primary" style="width:100%;">🔗 Link My Telegram</button>
+                        <div id="telegram-link-result" style="margin-top:10px; display:none;"></div>
+                    {% endif %}
+                </div>
+
+        </div><!-- end last section -->

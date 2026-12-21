@@ -1,0 +1,124 @@
+        <div class="dash-section active" id="dash-home">
+            <div id="matchday-banner-root">
+            {% if matchday %}
+            <div class="matchday-banner" id="matchday-banner">
+                <div class="matchday-kicker">Matchday</div>
+                <div class="matchday-fixture">{{ matchday.home }} vs {{ matchday.away }}</div>
+                <div class="matchday-meta">
+                    Kick-off {{ matchday.time }} UK
+                    {% if matchday.competition %} · {{ matchday.competition }}{% endif %}
+                    · 📺 {{ matchday.channel or 'Channel TBC' }}
+                </div>
+                {% if matchday_fixtures and matchday_fixtures|length > 1 %}
+                <div class="matchday-more">
+                    {% for extra in matchday_fixtures[1:] %}
+                    <div>{{ extra.home }} vs {{ extra.away }} · {{ extra.time }} · {{ extra.channel or 'TBC' }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div class="matchday-actions">
+                    <a class="matchday-watch" href="{{ matchday.watch_url or '/ios_player' }}">Watch Live</a>
+                    <a class="matchday-watch secondary" href="{{ matchday.watch_url or '/ios_player' }}">Open in TV Player</a>
+                </div>
+            </div>
+            {% endif %}
+            </div>
+            {% set exp_colour = '#4ade80' %}
+            {% set exp_border = 'rgba(34,197,94,0.4)' %}
+            {% if days_left is not none and days_left <= 7 %}{% set exp_colour = '#f87171' %}{% set exp_border = 'rgba(239,68,68,0.6)' %}
+            {% elif days_left is not none and days_left <= 14 %}{% set exp_colour = '#fbbf24' %}{% set exp_border = 'rgba(245,158,11,0.5)' %}{% endif %}
+            <div class="home-grid">
+                <!-- Subscription -->
+                <div class="card" style="border:1px solid {{ exp_border }};">
+                    <div class="home-label">Subscription</div>
+                    {% if days_left is not none %}
+                        {% if days_left <= 0 %}
+                            <div class="home-big" style="color:#f87171;">Expired</div>
+                        {% else %}
+                            <div class="home-big" style="color:{{ exp_colour }};">{{ days_left }} day{{ 's' if days_left != 1 else '' }} left</div>
+                        {% endif %}
+                        <div class="home-sub">Expires {{ expiry_date }}</div>
+                    {% else %}
+                        <div class="home-big" style="color:{{ exp_colour }};">{{ expiry_date }}</div>
+                        <div class="home-sub">&nbsp;</div>
+                    {% endif %}
+                    <div class="home-spacer"></div>
+                    <button class="home-btn {{ 'primary' if days_left is not none and days_left <= 14 else '' }}" onclick="goDash('renew')">
+                        {{ 'Renew Now →' if days_left is not none and days_left <= 14 else 'Renew / Upgrade' }}
+                    </button>
+                </div>
+
+                <!-- Requests left this month -->
+                <div class="card">
+                    <div class="home-label">Requests this month</div>
+                    {% for key, label in [('movie', '🎬 Movies'), ('tv', '📺 TV shows')] %}
+                    {% set left = requests_left[key] %}
+                    {% set lim = request_limits[key] %}
+                    <div class="quota-row">
+                        <span style="width:84px;">{{ label }}</span>
+                        <div class="quota-bar"><span class="{{ 'none' if left == 0 else ('low' if left <= 1 else '') }}" style="width:{{ (left / lim * 100) | round | int }}%;"></span></div>
+                        <b style="width:34px; text-align:right;">{{ left }}/{{ lim }}</b>
+                    </div>
+                    {% endfor %}
+                    <div class="home-sub" style="margin-top:0;">Resets on the 1st of each month</div>
+                    <div class="home-spacer"></div>
+                    <button class="home-btn" onclick="goDash('requests')">Request a title</button>
+                </div>
+
+                <!-- Wallet -->
+                <div class="card">
+                    <div class="home-label">Wallet</div>
+                    <div class="home-big" style="color:#facc15;">£{{ '%.2f' | format(wallet_balance or 0) }}</div>
+                    <div class="home-sub">Earn £{{ '%.0f' | format(new_friend_bonus) }} for every friend you refer</div>
+                    <div class="home-spacer"></div>
+                    <button class="home-btn" onclick="goDash('refer')">Refer a friend</button>
+                </div>
+            </div>
+
+            <div class="home-grid-2">
+                <!-- Latest requests -->
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <div class="home-label" style="margin:0;">Your latest requests</div>
+                        <a href="#" onclick="goDash('requests'); return false;" style="font-size:12px; color:var(--link); text-decoration:none;">See all</a>
+                    </div>
+                    {% for req in requests[:3] %}
+                    <div class="home-list-item">
+                        {% if req.poster %}<img src="{{ req.poster }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endif %}
+                        <div class="grow">
+                            <div class="title">{{ req.title }}{% if req.year %} <span style="color:var(--text-dim); font-weight:normal;">({{ req.year }})</span>{% endif %}</div>
+                            <div style="font-size:11px; color:var(--text-muted); text-transform:capitalize;">{{ 'TV show' if req.media_type == 'tv' else req.media_type }}{% if req.season_number %} · Season {{ req.season_number }}{% if req.episode_number %}, Ep {{ req.episode_number }}{% endif %}{% endif %}</div>
+                        </div>
+                        <span class="status-badge {{ 'done' if req.status == 'Completed' else '' }}">{{ req.status }}</span>
+                    </div>
+                    {% else %}
+                    <p style="margin:6px 0 0;">You haven't requested anything yet.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Football -->
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <div class="home-label" style="margin:0;"><img class="club-crest-badge card-badge" alt="">⚽ Your next matches</div>
+                        <a href="#" onclick="goDash('sports'); return false;" style="font-size:12px; color:var(--link); text-decoration:none;">Sport</a>
+                    </div>
+                    <div id="home-fixtures"><p style="margin:6px 0 0;">Loading...</p></div>
+                </div>
+            </div>
+
+        <!-- What's New -->
+            <div class="card" style="border:1px solid rgba(168,85,247,0.4); margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 style="color:#c084fc; margin:0; font-size:16px;">🆕 What's New</h2>
+                <span style="font-size:11px; color:var(--text-dim);">Latest additions</span>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+                <button class="wn-tab active" onclick="switchWn('movies',this)">🎬 Movies</button>
+                <button class="wn-tab" onclick="switchWn('series',this)">📺 Series</button>
+            </div>
+            <div id="wn-movies" class="wn-grid"></div>
+            <div id="wn-series" class="wn-grid" style="display:none;"></div>
+            <p id="wn-loading" style="font-size:12px; color:var(--text-dim); margin:0;">Loading...</p>
+        </div>
+        </div>
+

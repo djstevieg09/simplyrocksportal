@@ -167,6 +167,33 @@ DEFAULT_PALETTE = {
     "input_bg": "#334155",
 }
 
+LIGHT_PALETTE = {
+    "key": "light",
+    "name": "Light",
+    "team_id": None,
+    "bg_main": "#eef3f9",
+    "bg_surface": "#ffffff",
+    "bg_card": "#ffffff",
+    "bg_muted": "#e4ebf4",
+    "border_color": "#c9d5e4",
+    "border_strong": "#9aabc0",
+    "accent": "#1d4ed8",
+    "accent_2": "#2563eb",
+    "accent_bright": "#1e40af",
+    "accent_text": "#FFFFFF",
+    "accent_soft": "#1d4ed8",
+    "badge_accent": "#1d4ed8",
+    "highlight": "#1e3a8a",
+    "link": "#1d4ed8",
+    "text": "#0f172a",
+    "text_muted": "#334155",
+    "text_dim": "#475569",
+    "text_soft": "#1e293b",
+    "text_secondary": "#1e293b",
+    "nav_active_bg": "rgba(29,78,216,0.12)",
+    "input_bg": "#ffffff",
+}
+
 
 def _rgba(color, alpha):
     r, g, b = _hex_to_rgb(color)
@@ -469,6 +496,10 @@ def lookup_palette(team_id=None, team_name=None):
 
 def default_palette():
     return dict(DEFAULT_PALETTE)
+
+
+def light_palette():
+    return dict(LIGHT_PALETTE)
 
 
 def palette_contrast_report(palette):

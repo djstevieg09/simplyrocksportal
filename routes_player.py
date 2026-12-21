@@ -3,6 +3,7 @@
 Routes are registered on the shared Flask app from portal_core when
 appy.py imports this module.
 """
+from matchday import lookup_channel_record
 from portal_core import (
     DB_FILE,
     DEFAULT_DNS,
@@ -268,6 +269,31 @@ def ios_player_bouquets():
     except Exception as e:
         print("IOS_PLAYER_BOUQUETS ERROR:", type(e).__name__)
         return jsonify([]), 500
+
+
+@app.route('/ios_player/lookup_channel')
+def ios_player_lookup_channel():
+    """Resolve a cached live channel name to a stream id for Matchday Watch Live."""
+    if not session.get('logged_in'):
+        return jsonify({'success': False, 'message': 'Please log in.'}), 401
+    query = (request.args.get('q') or request.args.get('channel') or '').strip()
+    stream_id = (request.args.get('stream_id') or '').strip()
+    if stream_id:
+        return jsonify({
+            'success': True,
+            'stream_id': stream_id,
+            'name': query or stream_id,
+        })
+    record = lookup_channel_record(DB_FILE, query)
+    if not record:
+        return jsonify({'success': False, 'message': 'Channel not found in the synced lineup.'}), 404
+    return jsonify({
+        'success': True,
+        'stream_id': record.get('stream_id'),
+        'name': record.get('name'),
+        'category_id': record.get('category_id'),
+        'category_name': record.get('category_name'),
+    })
 
 
 @app.route('/ios_player/channels')

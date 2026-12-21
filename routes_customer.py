@@ -38,6 +38,8 @@ from portal_core import (
     url_for,
     verify_xtream_credentials,
 )
+from matchday import get_matchday_fixtures, get_primary_matchday
+from portal_settings import get_service_status
 from portal_themes import resolve_theme_payload, set_user_theme
 TMDB_API_KEY = os.environ.get('TMDB_API_KEY')
 
@@ -534,7 +536,35 @@ def dashboard():
         wallet_balance=wallet_balance,
         dns=DEFAULT_DNS.rstrip('/'),
         portal_theme=resolve_theme_payload(DB_FILE, username),
+        matchday_fixtures=get_matchday_fixtures(DB_FILE, username),
+        matchday=get_primary_matchday(DB_FILE, username),
+        service_status=get_service_status(DB_FILE),
     )
+
+
+@app.route('/service_status')
+def customer_service_status():
+    """Public-to-logged-in-customers service status for the top-bar pill."""
+    if not session.get('logged_in'):
+        return jsonify({'success': False, 'message': 'Please log in.'}), 401
+    payload = get_service_status(DB_FILE)
+    payload['success'] = True
+    return jsonify(payload)
+
+
+@app.route('/sports/matchday')
+def sports_matchday():
+    """Today's followed-team fixtures in Europe/London, with channel watch links."""
+    if not session.get('logged_in'):
+        return jsonify({'success': False, 'matches': []}), 401
+    username = session.get('username')
+    matches = get_matchday_fixtures(DB_FILE, username)
+    return jsonify({
+        'success': True,
+        'matchday': bool(matches),
+        'matches': matches,
+        'primary': matches[0] if matches else None,
+    })
 
 
 @app.route('/account/theme', methods=['GET', 'POST'])

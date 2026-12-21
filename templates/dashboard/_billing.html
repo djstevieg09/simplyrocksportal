@@ -1,0 +1,110 @@
+        <div class="dash-section" id="dash-renew">
+            <!-- Wallet card -->
+                <div class="card" style="border:1px solid rgba(34, 197, 94, 0.4);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span class="section-title" style="color:#4ade80;">Referral Wallet</span>
+                            <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display">0.00</span></span>
+                        </div>
+                    </div>
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
+                        Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
+                    </p>
+                </div>
+            <!-- IPTV Renewal -->
+                <div class="card" style="border:1px solid rgba(234,179,8,0.3);">
+                    <h2 style="color:#facc15;">Renew / Upgrade IPTV Subscription</h2>
+                    <p>Extend your IPTV line. Choose how many devices you want to connect.</p>
+                    <label class="section-title">Connections:</label>
+                    <select id="connection-tier-select" onchange="updatePricingDisplay()" class="form-field">
+                        <option value="1" data-price="75.00">1 Device — £75.00</option>
+                        <option value="2" data-price="100.00">2 Devices — £100.00</option>
+                        <option value="3" data-price="125.00">3 Devices — £125.00</option>
+                        <option value="4" data-price="150.00">4 Devices — £150.00</option>
+                    </select>
+                    <div id="renewal-wallet-row" style="display:none; margin-bottom:10px;">
+                        <label class="section-title" style="color:#4ade80;">Use Wallet Credit (available: £<span id="renewal-wallet-avail">0.00</span>):</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="number" id="renewal-wallet-input" min="0" step="0.01"
+                                   class="form-field" style="margin-bottom:0; flex:1;"
+                                   placeholder="0.00" oninput="applyRenewalWalletInput()">
+                            <button onclick="applyMaxRenewalWallet()" style="background-color:#16a34a; color:white; border:none; padding:10px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">Use Max</button>
+                        </div>
+                    </div>
+                    <div style="background-color:var(--bg-main); padding:12px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span id="plan-title-display" style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Premium 1-Year (1 Connection)</span><br>
+                        <span id="plan-price-display" style="font-size:24px; font-weight:900; color:var(--text);">£75.00</span>
+                        <span id="discount-note" style="display:none; font-size:11px; color:#4ade80; margin-top:4px; font-weight:bold;"></span>
+                    </div>
+                    <div id="paypal-button-container"></div>
+                </div>
+
+            <!-- Add a Connection -->
+                <div class="card" style="border:1px solid rgba(99,102,241,0.4);">
+                    <h2 style="color:#818cf8;">➕ Add an Extra Connection</h2>
+                    <p style="font-size:13px; color:var(--text-muted);">Add one additional simultaneous connection to your existing line — £25.00.</p>
+                    <div id="add-conn-wallet-row" style="display:none; margin-bottom:10px;">
+                        <label class="section-title" style="color:#4ade80;">Use Wallet Credit (available: £<span id="add-conn-wallet-avail">0.00</span>):</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="number" id="add-conn-wallet-input" min="0" step="0.01" max="25.00"
+                                   class="form-field" style="margin-bottom:0; flex:1;"
+                                   placeholder="0.00" oninput="applyAddConnWalletInput()">
+                            <button onclick="applyMaxAddConnWallet()" style="background-color:#16a34a; color:white; border:none; padding:10px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">Use Max</button>
+                        </div>
+                    </div>
+                    <div style="background-color:var(--bg-main); padding:12px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Extra Connection (One-Off)</span><br>
+                        <span id="add-conn-price-display" style="font-size:24px; font-weight:900; color:var(--text);">£25.00</span>
+                        <span id="add-conn-discount-note" style="display:none; font-size:11px; color:#4ade80; margin-top:4px; font-weight:bold;"></span>
+                    </div>
+                    <div id="paypal-add-conn-container"></div>
+                </div>
+
+            <!-- Friend Renewal -->
+            <div class="card" style="border:1px solid rgba(251,191,36,0.4);">
+                <h2 style="color:#fbbf24;">Renew a Friend's Line</h2>
+                <p>Renew one of your referred friends' IPTV subscriptions.</p>
+                <div id="friend-renewal-section">
+                    <p style="font-size:12px; color:var(--text-muted);">Loading your friends...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-section" id="dash-spotify">
+            <!-- Wallet card -->
+                <div class="card" style="border:1px solid rgba(34, 197, 94, 0.4);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span class="section-title" style="color:#4ade80;">Referral Wallet</span>
+                            <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display-2">0.00</span></span>
+                        </div>
+                    </div>
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
+                        Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
+                    </p>
+                </div>
+            <!-- Spotify purchase -->
+                <div class="card" style="border:1px solid rgba(59,130,246,0.4);">
+                    <h2 style="color:var(--link);">Spotify Subscription (£45)</h2>
+                    <p>Upgrade your Spotify account to our premium package.</p>
+                    <label class="section-title">Spotify Email:</label>
+                    <input type="text" id="spotify-username" class="form-field" placeholder="Spotify email">
+                    <label class="section-title">Spotify Password:</label>
+                    <input type="password" id="spotify-password" class="form-field" placeholder="Spotify password">
+                    <div id="spotify-wallet-row" style="display:none; margin-bottom:10px;">
+                        <label class="section-title" style="color:#4ade80;">Use Wallet Credit (available: £<span id="spotify-wallet-avail">0.00</span>):</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="number" id="spotify-wallet-input" min="0" step="0.01"
+                                   class="form-field" style="margin-bottom:0; flex:1;"
+                                   placeholder="0.00" oninput="applySpotifyWalletInput()">
+                            <button onclick="applyMaxSpotifyWallet()" style="background-color:#16a34a; color:white; border:none; padding:10px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">Use Max</button>
+                        </div>
+                    </div>
+                    <div style="background-color:var(--bg-main); padding:12px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Spotify Upgrade</span><br>
+                        <span id="spotify-price-display" style="font-size:22px; font-weight:900;">£45.00</span>
+                        <span id="spotify-discount-note" style="display:none; font-size:11px; color:#4ade80; margin-top:4px; font-weight:bold;"></span>
+                    </div>
+                    <div id="paypal-spotify-container"></div>
+                </div>
+        </div>

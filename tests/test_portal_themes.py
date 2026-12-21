@@ -264,8 +264,9 @@ class MigrationAndApiTests(unittest.TestCase):
         self.assertEqual(DEFAULT_DNS, "http://simplyrocks.org:80")
         self.assertEqual(BACKUP_DNS, "http://simplyapple.xyz")
         self.assertEqual(RESELLER_PANEL_URL, "http://theservice.rocks")
-        self.assertTrue(os.path.exists("/workspace/appy.py"))
-        self.assertFalse(os.path.exists("/workspace/app.py"))
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertTrue(os.path.exists(os.path.join(repo_root, "appy.py")))
+        self.assertFalse(os.path.exists(os.path.join(repo_root, "app.py")))
 
 
 if __name__ == "__main__":

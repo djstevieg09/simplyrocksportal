@@ -1,0 +1,35 @@
+    <nav>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <button class="mob-menu-btn" onclick="toggleMobMenu()" aria-label="Menu">☰</button>
+            <span class="mob-section-title">Home</span>
+            <img src="/static/logo.png" alt="Trotters Independent TV Streamers" class="logo-img">
+            <img class="club-crest-badge nav-badge" alt="">
+        </div>
+        <h1>SimplyRocks Portal</h1>
+        <div class="nav-right">
+            {% set status = service_status or {'status': 'green', 'label': 'All Systems Operational', 'short_label': 'Operational', 'note': '', 'show_note': False} %}
+            <button type="button" class="service-status-pill status-{{ status.status }}" id="service-status-pill"
+                    title="{{ status.note or status.label }}" onclick="toggleServiceStatusNote()">
+                <span class="service-status-dot" aria-hidden="true"></span>
+                <span id="service-status-label">{{ status.label }}</span>
+            </button>
+            <button type="button" class="theme-chip" onclick="goDash('themes')" title="Portal theme">
+                <span class="theme-swatch" data-theme-swatch></span>
+                <span data-theme-label>Default</span>
+            </button>
+            <div class="expiry-pill">
+                📅 Expiry:
+                <strong class="expiry-pill-value">
+                    {{ expiry_date if expiry_date else 'Checking...' }}
+                </strong>
+                {% if days_left is not none %}
+                    <span style="margin-left:6px; font-size:11px; color:var(--text-secondary);">
+                        ({{ days_left }} days left)
+                    </span>
+                {% endif %}
+            </div>
+            <span style="font-size: 12px;">User: <strong>{{ username }}</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+

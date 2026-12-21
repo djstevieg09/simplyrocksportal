@@ -434,6 +434,36 @@
         } catch(e) { grid.innerHTML = '<p style="color:#f87171;font-size:12px;">Error loading channels.</p>'; }
     }
 
+    async function tuneMatchdayChannel() {
+        const params = new URLSearchParams(window.location.search);
+        const channel = (params.get('channel') || '').trim();
+        const streamId = (params.get('stream_id') || '').trim();
+        if (!channel && !streamId) return;
+        try {
+            let resolvedId = streamId;
+            let resolvedName = channel || 'Match channel';
+            if (!resolvedId && channel) {
+                const resp = await fetch('/ios_player/lookup_channel?q=' + encodeURIComponent(channel));
+                const data = await resp.json();
+                if (data && data.success && data.stream_id) {
+                    resolvedId = data.stream_id;
+                    resolvedName = data.name || channel;
+                }
+            }
+            if (resolvedId) {
+                playLive(resolvedId, resolvedName, null);
+                return;
+            }
+            const searchBar = document.getElementById('channel-search-bar');
+            const input = document.getElementById('channel-search');
+            if (searchBar) searchBar.style.display = 'block';
+            if (input && channel) {
+                input.value = channel;
+                filterChannels(channel);
+            }
+        } catch (e) {}
+    }
+
     function playLive(streamId, name, tileEl) {
         document.querySelectorAll('.channel-tile.active,.poster-tile.active').forEach(el => el.classList.remove('active'));
         if (tileEl) tileEl.classList.add('active');
@@ -676,6 +706,7 @@
                     loadSeriesCategories();
                     loadAllMoviesInBackground();
                     loadAllSeriesInBackground();
+                    tuneMatchdayChannel();
                 } else {
                     // Silent auth failed — session expired, redirect to portal
                     document.getElementById('auth-loading').style.display = 'none';

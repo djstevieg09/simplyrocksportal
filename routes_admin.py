@@ -4,6 +4,14 @@ Routes are registered on the shared Flask app from portal_core when
 appy.py imports this module.
 """
 import portal_core
+from portal_settings import (
+    admin_portal_controls,
+    get_admin_overlay_settings,
+    get_service_status,
+    set_admin_overlay_settings,
+    set_service_status,
+)
+from seasonal_themes import seasonal_catalog
 from portal_core import (
     DB_FILE,
     DEFAULT_DNS,
@@ -634,8 +642,44 @@ def admin_panel():
         spotify_orders=spotify_orders,
         latest_announcement=latest_announcement,
         activity_rows=activity_rows,
-        stats=stats
+        stats=stats,
+        portal_controls=admin_portal_controls(DB_FILE),
+        seasonal_catalog=seasonal_catalog(),
+        admin_overlay=get_admin_overlay_settings(DB_FILE),
+        service_status=get_service_status(DB_FILE),
     )
+
+
+@app.route('/admin/set_seasonal_overlay', methods=['POST'])
+def admin_set_seasonal_overlay():
+    if not is_admin():
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+    data = request.json or {}
+    overlay, error = set_admin_overlay_settings(
+        DB_FILE,
+        data.get('overlay_mode') or data.get('mode'),
+        data.get('overlay_season') or data.get('season'),
+    )
+    if error:
+        return jsonify({'success': False, 'message': error}), 400
+    log_activity(session.get('username'), f"Set site seasonal overlay to {overlay.get('overlay_mode')}")
+    return jsonify({'success': True, 'overlay': overlay})
+
+
+@app.route('/admin/set_service_status', methods=['POST'])
+def admin_set_service_status():
+    if not is_admin():
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+    data = request.json or {}
+    status, error = set_service_status(
+        DB_FILE,
+        data.get('status'),
+        data.get('note') if 'note' in data else data.get('message'),
+    )
+    if error:
+        return jsonify({'success': False, 'message': error}), 400
+    log_activity(session.get('username'), f"Set service status to {status.get('status')}")
+    return jsonify({'success': True, 'service_status': status})
 
 
 @app.route('/admin/set_announcement', methods=['POST'])

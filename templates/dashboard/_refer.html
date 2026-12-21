@@ -1,0 +1,72 @@
+        <div class="dash-section" id="dash-refer">
+            <!-- Wallet card -->
+                <div class="card" style="border:1px solid rgba(34, 197, 94, 0.4);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span class="section-title" style="color:#4ade80;">Referral Wallet</span>
+                            <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display-3">0.00</span></span>
+                        </div>
+                    </div>
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
+                        Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
+                    </p>
+                </div>
+            <!-- Refer a friend purchase -->
+                <div class="card" style="border:1px solid rgba(34,197,94,0.4);">
+                    <h2 style="color:#4ade80;">Refer a Friend (1-Year)</h2>
+                    <p>
+                        Buy a 12‑month IPTV line for a friend.
+                        <strong>You earn £{{ "%.2f"|format(new_friend_bonus or 0.0) }} wallet credit</strong>
+                        for each new sign-up.
+                    </p>
+                    <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                        Share the portal link:
+                        <code>https://tinyurl.com/avatarportal</code>,
+                        then create their line here to earn your bonus.
+                    </p>
+                    <div id="referral-form-error" class="form-error-banner" style="display:none; background-color:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#f87171; padding:8px; border-radius:6px; font-size:12px; margin-bottom:8px;"></div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                        <div>
+                            <label class="section-title">Friend's First Name:</label>
+                            <input type="text" id="ref-first-name" class="form-field" placeholder="e.g. John" oninput="validateReferralFormInputs()">
+                        </div>
+                        <div>
+                            <label class="section-title">Friend's Last Name:</label>
+                            <input type="text" id="ref-last-name" class="form-field" placeholder="e.g. Doe" oninput="validateReferralFormInputs()">
+                        </div>
+                    </div>
+                    <label class="section-title">Friend's Mobile / Phone:</label>
+                    <input type="text" id="ref-phone-number" class="form-field" placeholder="e.g. 07123456789" oninput="validateReferralFormInputs()">
+                    <div style="background-color:var(--bg-main); padding:10px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Friend 1-Year Line</span><br>
+                        <span style="font-size:20px; font-weight:900; color:var(--text);">£75.00</span>
+                    </div>
+                    <div id="paypal-referral-lockout-mask" style="pointer-events:none; opacity:0.3;">
+                        <div id="paypal-referral-container"></div>
+                    </div>
+                    <div id="referral-success-receipt" style="display:none; background-color:var(--bg-main); padding:10px; border-radius:8px; border:1px solid #16a34a; margin-top:10px; font-size:12px;">
+                        <p style="margin:0 0 6px 0; color:#4ade80; font-weight:bold;">Friend account created:</p>
+                        <div style="background-color:var(--bg-surface); padding:8px; border-radius:6px; font-family:monospace;">
+                            Username: <span id="rec-user" style="color:var(--text);"></span><br>
+                            Password: <span id="rec-pass" style="color:var(--text);"></span>
+                        </div>
+                        <p style="margin:10px 0 6px 0; color:#4ade80; font-weight:bold;">Setup instructions for your friend:</p>
+                        <textarea id="rec-instructions" readonly rows="6"
+                                  style="width:100%; box-sizing:border-box; background-color:var(--bg-surface); color:var(--text-secondary); border:1px solid var(--bg-muted); border-radius:6px; padding:8px; font-family:monospace; font-size:11px; resize:vertical;"></textarea>
+                        <button type="button" onclick="copyReferralInstructions(this)" class="btn-secondary" style="margin-top:8px;">
+                            📋 Copy Instructions
+                        </button>
+                        <p style="margin:6px 0 0 0; color:var(--text-muted); font-size:11px;">
+                            Copy this and send it to your friend however you like (text, WhatsApp, etc.) - it already has their username and password filled in.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card" style="border:1px solid rgba(148,163,184,0.5);">
+                    <h2>Friends You Referred</h2>
+                    <p>Renew your friends' lines and earn <strong>£{{ "%.2f"|format(friend_renewal_bonus or 0.0) }}</strong> wallet credit per renewal.</p>
+                    <div id="friends-list" style="max-height:320px; overflow-y:auto; font-size:12px;"></div>
+                </div>
+
+        </div><!-- end dash-refer -->
+

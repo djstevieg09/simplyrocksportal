@@ -682,8 +682,32 @@ def init_db():
             _add_column_if_missing("user_theme_preferences", "overlay_mode", "TEXT NOT NULL DEFAULT 'off'")
             _add_column_if_missing("user_theme_preferences", "overlay_season", "TEXT")
             _add_column_if_missing("user_theme_preferences", "updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP")
+            _add_column_if_missing("user_theme_preferences", "overlay_explicit", "INTEGER NOT NULL DEFAULT 0")
         if "crest_url" not in _table_columns("sports_team_subscriptions"):
             _add_column_if_missing("sports_team_subscriptions", "crest_url", "TEXT")
+
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS portal_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        for setting_key, setting_value in (
+            ("seasonal_overlay_mode", "off"),
+            ("seasonal_overlay_season", ""),
+            ("service_status", "green"),
+            ("service_status_note", ""),
+        ):
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO portal_settings (key, value, updated_at)
+                VALUES (?, ?, CURRENT_TIMESTAMP)
+                """,
+                (setting_key, setting_value),
+            )
 
         # Connection upgrade jobs — separate from renewal_jobs since adding
         # a connection doesn't extend the subscription, it just increases

@@ -1,0 +1,133 @@
+        <div class="dash-section" id="dash-report">
+            <!-- Channel fault report -->
+                <div class="card">
+                    <h2>Report a Channel Issue</h2>
+                    <p>Search your live channel lineup below to file a broken stream report ticket.</p>
+                    <div style="position: relative; margin-bottom: 10px;">
+                        <input type="text" id="channel-search-input" oninput="searchChannelsLive()" placeholder="Type channel name (e.g. Sky Sports)..."
+                               class="form-field" style="margin-bottom:0;">
+                        <div id="channel-dropdown-results"
+                             style="display:none; position:absolute; top:100%; left:0; right:0; background-color:var(--bg-surface); border:1px solid var(--border-strong); border-radius:6px; max-height:180px; overflow-y:auto; z-index:20;"></div>
+                    </div>
+                    <div id="channel-reporting-options" style="display:none; margin-top:10px; border-top:1px solid var(--bg-muted); padding-top:10px;">
+                        <span style="font-size: 13px; color:var(--text-soft);">Selected Stream:
+                            <b id="selected-channel-display" style="color:#fff;">None</b>
+                        </span>
+                        <input type="hidden" id="selected-channel-id">
+                        <input type="hidden" id="selected-channel-logo">
+                        <label class="section-title" style="margin-top:8px;">Issue Type:</label>
+                        <select id="channel-issue-select" class="form-field" style="margin-bottom:10px;">
+                            <option value="Channel Buffering / Freezing">⚠️ Channel Buffering / Freezing</option>
+                            <option value="Black Screen / No Feed">❌ Black Screen / No Feed</option>
+                            <option value="Wrong Audio / No Sound">🔊 Wrong Audio / No Sound</option>
+                            <option value="Looping Content Stream">🔁 Looping Content Stream</option>
+                        </select>
+                        <button onclick="submitChannelReport()" class="btn-secondary">Submit Stream Report Ticket</button>
+                    </div>
+                </div>
+
+                <!-- VOD fault report -->
+                <div class="card" style="border:1px solid rgba(245, 158, 11, 0.3);">
+                    <h2 style="color:#f59e0b;">Report a VOD Issue</h2>
+                    <p>Search for your broken movie or show below to submit a fault alert ticket. Only titles already on the system will show up.</p>
+                    <label class="section-title">Search Movie or Show Title:</label>
+                    <div class="search-box" style="margin-bottom:0;">
+                        <input type="text" id="vod-search-box" placeholder="Type title (e.g. Gladiator)...">
+                        <button onclick="searchVodCatalog()">Search</button>
+                    </div>
+                    <div id="vod-search-results" class="results-grid"></div>
+
+                    <div id="vod-reporting-options" style="display:none; border-top:1px solid var(--bg-muted); padding-top:10px; margin-top:10px;">
+                        <span style="font-size: 13px;">Reporting Fault For:
+                            <b id="selected-vod-display" style="color:#fff;">None</b>
+                        </span>
+                        <input type="hidden" id="selected-vod-title">
+                        <input type="hidden" id="selected-vod-type">
+                        <input type="hidden" id="selected-vod-season">
+                        <input type="hidden" id="selected-vod-episode">
+                        <input type="hidden" id="selected-vod-poster">
+                        <label class="section-title" style="margin-top:8px;">Fault Category:</label>
+                        <select id="vod-issue-type" onchange="toggleVodOtherTextInput(this.value)" class="form-field">
+                            <option value="Video Buffering / Constantly Freezing">⚠️ Video Buffering / Freezing</option>
+                            <option value="Missing Subtitles / Wrong Language">🔊 Missing Subtitles / Audio Layout</option>
+                            <option value="Broken Link / File Will Not Play">❌ Broken Link / File Will Not Play</option>
+                            <option value="Wrong Media Movie File Uploaded">🎬 Wrong Movie Uploaded / Cuts Off</option>
+                            <option value="Other">📝 Other (Custom Fault Reason)</option>
+                        </select>
+                        <div id="vod-custom-notes-wrapper" style="display:none; margin-bottom:10px;">
+                            <label class="section-title" style="color:#facc15;">Custom Details:</label>
+                            <input type="text" id="vod-custom-issue-text" maxlength="100"
+                                   placeholder="e.g. stops at 45 mins / subtitles out of sync..."
+                                   class="form-field" style="border-color:#eab308;">
+                        </div>
+                        <button onclick="submitVodFaultTicket(this)" class="btn-secondary">Submit VOD Report Ticket</button>
+                    </div>
+                </div>
+
+                <!-- App issue report -->
+                <div class="card" style="border:1px solid rgba(168,85,247,0.4);">
+                    <h2 style="color:#c084fc;">📱 Report an App Issue</h2>
+                    <p>Having trouble with your IPTV app itself (not a specific movie or channel)? Let us know.</p>
+                    <label class="section-title">Which App Are You Using?</label>
+                    <select id="app-report-app-select" class="form-field" onchange="handleAppSelectChange(this)">
+                        <option value="">Select an app...</option>
+                        <option value="TiviMate">TiviMate</option>
+                        <option value="Sky Glass">Sky Glass</option>
+                        <option value="Purple Player">Purple Player (Legacy)</option>
+                        <option value="Sky Q">Sky Q (Legacy)</option>
+                    </select>
+
+                    <div id="app-report-options" style="display:none; border-top:1px solid var(--bg-muted); padding-top:10px; margin-top:10px;">
+                        <label class="section-title">Issue Type:</label>
+                        <select id="app-issue-type" onchange="toggleAppOtherTextInput(this.value)" class="form-field">
+                            <option value="Playlist Not Loading">📋 Playlist Not Loading</option>
+                            <option value="Nothing Coming Through / No Channels">📺 Nothing Coming Through / No Channels</option>
+                            <option value="App Crashing / Won't Open">💥 App Crashing / Won't Open</option>
+                            <option value="Buffering / Freezing">⏳ Buffering / Freezing</option>
+                            <option value="Login / Authentication Error">🔒 Login / Authentication Error</option>
+                            <option value="Other">📝 Other</option>
+                        </select>
+                        <div id="app-custom-notes-wrapper" style="display:none; margin-bottom:10px;">
+                            <label class="section-title" style="color:#facc15;">Custom Details:</label>
+                            <input type="text" id="app-custom-issue-text" maxlength="100"
+                                   placeholder="Describe the issue..." class="form-field" style="border-color:#eab308;">
+                        </div>
+                        <button onclick="submitAppReport(this)" class="btn-secondary">Submit App Report</button>
+                    </div>
+                </div>
+
+            <!-- My reported issues -->
+                <div class="card">
+                    <h2>My Reported Issues</h2>
+                    <p style="font-size:12px; color:var(--text-muted); margin-top:-6px;">
+                        Channel, VOD, and app issues you've reported. Once fixed, they'll disappear from this list.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 55%;">Item</th>
+                                <th>Issue</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for issue in my_reported_issues %}
+                            <tr>
+                                <td style="font-size:13px;">
+                                    {% if issue.kind == 'channel' %}📺{% elif issue.kind == 'vod' %}🎬{% else %}📱{% endif %}
+                                    {{ issue.label }}
+                                </td>
+                                <td style="font-size:12px; color:var(--text-muted);">{{ issue.detail }}</td>
+                                <td><span class="status-badge">Pending</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" style="text-align:center; color:var(--text-dim); padding: 16px;">No issues reported.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+        </div><!-- end dash-report -->
+

@@ -73,7 +73,7 @@
         if (!root) return;
         root.innerHTML = '';
         const season = theme && theme.overlay_active;
-        if (!season || theme.theme_mode !== 'team') return;
+        if (!season || !['team', 'default', 'light'].includes(theme.theme_mode)) return;
 
         const glow = document.createElement('div');
         glow.className = 'season-glow';
@@ -130,6 +130,9 @@
         currentTheme = theme || currentTheme;
         if (!currentTheme) return;
         applyPalette(currentTheme.palette || currentTheme.default_palette);
+        const mode = currentTheme.theme_mode || 'default';
+        document.documentElement.setAttribute('data-theme', mode);
+        document.documentElement.style.colorScheme = mode === 'light' ? 'light' : 'dark';
         setCrests(currentTheme);
         renderOverlay(currentTheme);
         updateThemeChrome(currentTheme);
@@ -197,7 +200,7 @@
         const followed = theme.followed_teams || [];
         const catalog = theme.club_catalog || [];
         const seasons = theme.seasonal_catalog || [];
-        const overlayMode = theme.overlay_mode || 'off';
+        const overlayMode = theme.overlay_inherited ? 'inherit' : (theme.overlay_mode || 'off');
 
         const followedHtml = followed.length
             ? followed.map((team) => choiceButton({
@@ -243,14 +246,21 @@
         root.innerHTML = `
             <div class="card">
                 <h2>Portal Theme</h2>
-                <p>Pick Default, a football club, or a seasonal look. Club themes keep their colours and crest.</p>
+                <p>Pick Default Dark, Light, a football club, or a seasonal look. Club themes keep their colours and crest.</p>
                 <div class="theme-grid">
                     ${choiceButton({
                         action: 'default',
-                        title: 'Default',
+                        title: 'Default Dark',
                         meta: 'Dark slate',
                         swatch: '#2563eb',
                         active: theme.theme_mode === 'default'
+                    })}
+                    ${choiceButton({
+                        action: 'light',
+                        title: 'Light',
+                        meta: 'Clean light mode',
+                        swatch: '#1d4ed8',
+                        active: theme.theme_mode === 'light'
                     })}
                 </div>
             </div>
@@ -270,14 +280,15 @@
             </div>
             <div class="card">
                 <h2>Seasonal overlay</h2>
-                <p>Layer a seasonal flourish on top of a football team theme. Club colours and crest stay in place.</p>
+                <p>Layer a seasonal flourish on Default, Light, or a football team theme. Your choice overrides the site-wide admin overlay.</p>
                 <div class="overlay-mode-row">
+                    <button type="button" data-overlay-mode="inherit" class="${overlayMode === 'inherit' ? 'active' : ''}">Site default</button>
                     <button type="button" data-overlay-mode="off" class="${overlayMode === 'off' ? 'active' : ''}">Off</button>
                     <button type="button" data-overlay-mode="auto" class="${overlayMode === 'auto' ? 'active' : ''}">Auto (UK dates)</button>
                     <button type="button" data-overlay-mode="manual" class="${overlayMode === 'manual' ? 'active' : ''}">Manual season</button>
                 </div>
                 <div class="season-row" id="manual-season-row" style="${overlayMode === 'manual' ? '' : 'display:none;'}">${manualSeasons}</div>
-                <p class="meta">${theme.overlay_available ? (theme.overlay_name ? 'Overlay now: ' + theme.overlay_name : 'No overlay is active.') : 'Select a football team theme to use an overlay.'}</p>
+                <p class="meta">${theme.overlay_available ? (theme.overlay_name ? 'Overlay now: ' + theme.overlay_name + (theme.overlay_inherited ? ' (site default)' : '') : 'No overlay is active.') : 'Standalone seasonal themes already include their own look.'}</p>
                 <button type="button" class="home-btn" id="reset-theme-default">Reset to Default</button>
             </div>`;
 
@@ -285,6 +296,7 @@
             btn.addEventListener('click', async () => {
                 const action = btn.getAttribute('data-theme-action');
                 if (action === 'default') await saveTheme({ theme_mode: 'default' });
+                if (action === 'light') await saveTheme({ theme_mode: 'light' });
                 if (action === 'team') {
                     const id = btn.getAttribute('data-theme-id');
                     const name = btn.getAttribute('data-theme-name');
@@ -345,12 +357,15 @@
             </div>
             <div class="theme-grid">${buttons}
                 <button type="button" class="theme-choice${theme.theme_mode === 'default' ? ' active' : ''}" data-sport-default="1">Default</button>
+                <button type="button" class="theme-choice${theme.theme_mode === 'light' ? ' active' : ''}" data-sport-light="1">Light</button>
             </div>`;
         root.querySelectorAll('[data-sport-team]').forEach((btn) => {
             btn.addEventListener('click', () => saveTheme({ theme_mode: 'team', theme_team_id: Number(btn.getAttribute('data-sport-team')) }));
         });
         const def = root.querySelector('[data-sport-default]');
         if (def) def.addEventListener('click', () => saveTheme({ theme_mode: 'default' }));
+        const light = root.querySelector('[data-sport-light]');
+        if (light) light.addEventListener('click', () => saveTheme({ theme_mode: 'light' }));
         updateThemeChrome(theme);
     }
 
@@ -360,10 +375,59 @@
     };
     window.openThemePrompt = showThemePrompt;
 
+    window.toggleServiceStatusNote = function () {
+        const banner = document.getElementById('service-status-banner');
+        if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    async function refreshMatchdayBanner() {
+        const root = document.getElementById('matchday-banner-root');
+        if (!root) return;
+        try {
+            const resp = await fetch('/sports/matchday');
+            const data = await resp.json();
+            const matches = (data && data.matches) || [];
+            if (!matches.length) {
+                if (!root.querySelector('#matchday-banner')) root.innerHTML = '';
+                return;
+            }
+            const esc = (value) => String(value == null ? '' : value).replace(/[&<>"]/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+            }[ch]));
+            const primary = matches[0];
+            const extras = matches.slice(1).map((item) =>
+                `<div>${esc(item.home)} vs ${esc(item.away)} · ${esc(item.time)} · ${esc(item.channel || 'TBC')}</div>`
+            ).join('');
+            const watchUrl = esc(primary.watch_url || '/ios_player');
+            root.innerHTML = `
+                <div class="matchday-banner" id="matchday-banner">
+                    <div class="matchday-kicker">Matchday</div>
+                    <div class="matchday-fixture">${esc(primary.home)} vs ${esc(primary.away)}</div>
+                    <div class="matchday-meta">Kick-off ${esc(primary.time)} UK${primary.competition ? ' · ' + esc(primary.competition) : ''} · 📺 ${esc(primary.channel || 'Channel TBC')}</div>
+                    ${extras ? `<div class="matchday-more">${extras}</div>` : ''}
+                    <div class="matchday-actions">
+                        <a class="matchday-watch" href="${watchUrl}">Watch Live</a>
+                        <a class="matchday-watch secondary" href="${watchUrl}">Open in TV Player</a>
+                    </div>
+                </div>`;
+        } catch (e) {}
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         if (currentTheme) applyTheme(currentTheme);
         fetch('/account/theme').then((r) => r.json()).then((data) => {
             if (data && data.palette) applyTheme(data);
+        }).catch(() => {});
+        refreshMatchdayBanner();
+        fetch('/service_status').then((r) => r.json()).then((data) => {
+            if (!data || !data.status) return;
+            const pill = document.getElementById('service-status-pill');
+            const label = document.getElementById('service-status-label');
+            if (pill) {
+                pill.className = 'service-status-pill status-' + data.status;
+                pill.title = data.note || data.label;
+            }
+            if (label) label.textContent = data.label;
         }).catch(() => {});
     });
 })();

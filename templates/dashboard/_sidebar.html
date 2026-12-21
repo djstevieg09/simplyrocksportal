@@ -1,0 +1,27 @@
+    <!-- Mobile overlay (closes menu when tapping outside) -->
+    <div class="mob-overlay" id="mob-overlay" onclick="closeMobMenu()"></div>
+
+    <div class="main-wrapper">
+
+        <!-- Sidebar Navigation -->
+        <div class="dash-sidebar" id="dash-sidebar">
+            <button onclick="closeMobMenu()" style="display:none;" class="mob-close-btn" id="mob-close-btn"
+                style="position:absolute;top:12px;right:12px;background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;">✕</button>
+            <div class="dash-sidebar-label">Dashboard</div>
+            <div class="dash-nav-item active" onclick="showDash('home',this)"><span>🏠</span><span>Home</span></div>
+            <div class="dash-nav-item" onclick="showDash('report',this)"><span>⚠️</span><span>Report an Issue</span></div>
+            <div class="dash-nav-item" onclick="showDash('player',this)"><span>📺</span><span>TV Player</span></div>
+            <div class="dash-nav-item" onclick="showDash('sports',this)"><span>⚽</span><span>Sport</span></div>
+            <div class="dash-nav-item" onclick="showDash('themes',this)"><span>🎨</span><span>Themes</span><img class="club-crest-badge sidebar-badge" alt=""></div>
+            <div class="dash-nav-item" onclick="showDash('requests',this)"><span>🎬</span><span>Requests</span></div>
+            <div class="dash-sidebar-label">Billing</div>
+            <div class="dash-nav-item" onclick="showDash('renew',this)"><span>🔄</span><span>Renew / Upgrade</span></div>
+            <div class="dash-nav-item" onclick="showDash('spotify',this)"><span>🎵</span><span>Spotify</span></div>
+            <div class="dash-sidebar-label">Referrals</div>
+            <div class="dash-nav-item" onclick="showDash('refer',this)"><span>👥</span><span>Refer a Friend</span></div>
+            <div class="dash-nav-item" onclick="showDash('suggestions',this)"><span>💡</span><span>Suggestions</span></div>
+            <div class="dash-sidebar-label">Account</div>
+            <div class="dash-nav-item" onclick="showDash('downloads',this)"><span>📲</span><span>Download Centre</span></div>
+            <div class="dash-nav-item" onclick="showDash('account',this)"><span>👤</span><span>Account</span></div>
+        </div>
+

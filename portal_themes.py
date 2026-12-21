@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from portal_settings import get_admin_overlay_settings
 from seasonal_themes import overlay_payload, seasonal_catalog, seasonal_palette
-from team_themes import club_theme_catalog, default_palette, lookup_palette
+from team_themes import club_theme_catalog, default_palette, light_palette, lookup_palette
 
 
 def table_columns(cursor, table_name):
@@ -56,6 +57,7 @@ def migrate_theme_schema(conn):
             theme_seasonal_id TEXT,
             overlay_mode TEXT NOT NULL DEFAULT 'off',
             overlay_season TEXT,
+            overlay_explicit INTEGER NOT NULL DEFAULT 0,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
         """
@@ -66,6 +68,7 @@ def migrate_theme_schema(conn):
     add_column_if_missing(cursor, "user_theme_preferences", "theme_seasonal_id", "TEXT")
     add_column_if_missing(cursor, "user_theme_preferences", "overlay_mode", "TEXT NOT NULL DEFAULT 'off'")
     add_column_if_missing(cursor, "user_theme_preferences", "overlay_season", "TEXT")
+    add_column_if_missing(cursor, "user_theme_preferences", "overlay_explicit", "INTEGER NOT NULL DEFAULT 0")
     add_column_if_missing(cursor, "user_theme_preferences", "updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP")
     conn.commit()
 
@@ -110,13 +113,14 @@ def get_theme_preference(db_file, username):
         "theme_seasonal_id": None,
         "overlay_mode": "off",
         "overlay_season": None,
+        "overlay_explicit": False,
     }
     with _connect(db_file) as conn:
         migrate_theme_schema(conn)
         row = conn.execute(
             """
             SELECT theme_mode, theme_team_id, theme_team_name, theme_seasonal_id,
-                   overlay_mode, overlay_season
+                   overlay_mode, overlay_season, overlay_explicit
             FROM user_theme_preferences
             WHERE LOWER(username) = LOWER(?)
             """,
@@ -125,11 +129,12 @@ def get_theme_preference(db_file, username):
     if not row:
         return empty
     mode = (row["theme_mode"] or "default").strip().lower()
-    if mode not in ("default", "team", "seasonal"):
+    if mode not in ("default", "light", "team", "seasonal"):
         mode = "default"
     overlay_mode = (row["overlay_mode"] or "off").strip().lower()
     if overlay_mode not in ("off", "auto", "manual"):
         overlay_mode = "off"
+    overlay_explicit = bool(row["overlay_explicit"]) if "overlay_explicit" in row.keys() else False
     return {
         "theme_mode": mode,
         "theme_team_id": row["theme_team_id"],
@@ -137,6 +142,7 @@ def get_theme_preference(db_file, username):
         "theme_seasonal_id": row["theme_seasonal_id"],
         "overlay_mode": overlay_mode,
         "overlay_season": row["overlay_season"],
+        "overlay_explicit": overlay_explicit,
     }
 
 
@@ -149,6 +155,7 @@ def save_theme_preference(
     theme_seasonal_id=None,
     overlay_mode=None,
     overlay_season=None,
+    overlay_explicit=None,
     keep_overlay=True,
 ):
     current = get_theme_preference(db_file, username)
@@ -159,13 +166,22 @@ def save_theme_preference(
     seasonal_id = current["theme_seasonal_id"]
     next_overlay_mode = current["overlay_mode"] if keep_overlay else "off"
     next_overlay_season = current["overlay_season"] if keep_overlay else None
+    next_overlay_explicit = bool(current.get("overlay_explicit")) if keep_overlay else False
 
     if overlay_mode is not None:
         next_overlay_mode = str(overlay_mode).strip().lower()
-        if next_overlay_mode not in ("off", "auto", "manual"):
+        if next_overlay_mode == "inherit":
+            next_overlay_mode = current["overlay_mode"] or "off"
+            next_overlay_explicit = False
+        elif next_overlay_mode not in ("off", "auto", "manual"):
             next_overlay_mode = "off"
+            next_overlay_explicit = True
+        else:
+            next_overlay_explicit = True
     if overlay_season is not None:
         next_overlay_season = (overlay_season or "").strip().lower() or None
+    if overlay_explicit is not None:
+        next_overlay_explicit = bool(overlay_explicit)
 
     if mode == "team":
         if theme_team_id not in (None, "", 0, "0"):
@@ -185,6 +201,10 @@ def save_theme_preference(
             seasonal_id = None
         team_id = None
         team_name = None
+    elif mode == "light":
+        team_id = None
+        team_name = None
+        seasonal_id = None
     else:
         mode = "default"
         team_id = None
@@ -197,9 +217,9 @@ def save_theme_preference(
             """
             INSERT INTO user_theme_preferences (
                 username, theme_mode, theme_team_id, theme_team_name,
-                theme_seasonal_id, overlay_mode, overlay_season, updated_at
+                theme_seasonal_id, overlay_mode, overlay_season, overlay_explicit, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ON CONFLICT(username) DO UPDATE SET
                 theme_mode = excluded.theme_mode,
                 theme_team_id = excluded.theme_team_id,
@@ -207,6 +227,7 @@ def save_theme_preference(
                 theme_seasonal_id = excluded.theme_seasonal_id,
                 overlay_mode = excluded.overlay_mode,
                 overlay_season = excluded.overlay_season,
+                overlay_explicit = excluded.overlay_explicit,
                 updated_at = CURRENT_TIMESTAMP
             """,
             (
@@ -217,6 +238,7 @@ def save_theme_preference(
                 seasonal_id,
                 next_overlay_mode,
                 next_overlay_season,
+                1 if next_overlay_explicit else 0,
             ),
         )
         conn.commit()
@@ -256,6 +278,12 @@ def resolve_theme_payload(db_file, username, prompt=False, prompt_reason=None):
         crest_url = ""
         show_crest = False
         team_id = None
+    elif mode == "light":
+        palette = light_palette()
+        theme_name = "Light"
+        crest_url = ""
+        show_crest = False
+        team_id = None
     else:
         mode = "default"
         team_id = None
@@ -263,9 +291,17 @@ def resolve_theme_payload(db_file, username, prompt=False, prompt_reason=None):
         crest_url = ""
         theme_name = "Default"
 
-    overlay = overlay_payload(pref["overlay_mode"], pref["overlay_season"])
-    # Overlays layer on club themes. Standalone seasonal already has the look.
-    overlay_enabled = mode == "team" and overlay["overlay_active"]
+    admin_overlay = get_admin_overlay_settings(db_file)
+    overlay_explicit = bool(pref.get("overlay_explicit"))
+    if overlay_explicit:
+        overlay = overlay_payload(pref["overlay_mode"], pref["overlay_season"])
+        overlay_source = "user"
+    else:
+        overlay = overlay_payload(admin_overlay["overlay_mode"], admin_overlay.get("overlay_season"))
+        overlay_source = "admin"
+    # Overlays layer on club, default, and light themes. Standalone seasonal already has the look.
+    overlay_available = mode in ("team", "default", "light")
+    overlay_enabled = overlay_available and overlay["overlay_active"]
 
     options = [{
         "theme_mode": "default",
@@ -300,12 +336,20 @@ def resolve_theme_payload(db_file, username, prompt=False, prompt_reason=None):
         "prompt_title": "Which team would you like for your portal theme?",
         "prompt_reason": prompt_reason,
         "default_palette": default_palette(),
-        "overlay_mode": overlay["overlay_mode"],
+        "overlay_mode": overlay["overlay_mode"] if overlay_explicit else "inherit",
         "overlay_season": overlay["overlay_season"],
         "overlay_active": overlay["overlay_active"] if overlay_enabled else None,
         "overlay_name": overlay["overlay_name"] if overlay_enabled else None,
         "auto_season": overlay["auto_season"],
-        "overlay_available": mode == "team",
+        "overlay_available": overlay_available,
+        "overlay_explicit": overlay_explicit,
+        "overlay_source": overlay_source,
+        "overlay_inherited": not overlay_explicit,
+        "admin_overlay_mode": admin_overlay["overlay_mode"],
+        "admin_overlay_season": admin_overlay.get("overlay_season"),
+        "admin_overlay_name": admin_overlay.get("overlay_name"),
+        "user_overlay_mode": pref["overlay_mode"],
+        "light_palette": light_palette(),
     }
 
 
@@ -344,12 +388,20 @@ def set_user_theme(db_file, username, payload):
             overlay_mode=payload.get("overlay_mode"),
             overlay_season=payload.get("overlay_season"),
         )
+    elif mode == "light":
+        save_theme_preference(
+            db_file,
+            username,
+            theme_mode="light",
+            overlay_mode=payload.get("overlay_mode") if "overlay_mode" in payload else None,
+            overlay_season=payload.get("overlay_season") if "overlay_season" in payload else None,
+        )
     elif mode == "default":
         save_theme_preference(
             db_file,
             username,
             theme_mode="default",
-            overlay_mode=payload.get("overlay_mode", "off") if "overlay_mode" in payload else None,
+            overlay_mode=payload.get("overlay_mode") if "overlay_mode" in payload else None,
             overlay_season=payload.get("overlay_season") if "overlay_season" in payload else None,
         )
     elif any(key in payload for key in ("overlay_mode", "overlay_season")):
@@ -360,7 +412,7 @@ def set_user_theme(db_file, username, payload):
             overlay_season=payload.get("overlay_season"),
         )
     else:
-        return None, "Choose Default, a football team, or a seasonal theme."
+        return None, "Choose Default, Light, a football team, or a seasonal theme."
 
     if "overlay_mode" in payload or "overlay_season" in payload:
         save_theme_preference(

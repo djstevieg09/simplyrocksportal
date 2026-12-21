@@ -8,7 +8,7 @@
 
     <!-- Add to Home Screen support -->
     <link rel="manifest" href="/static/manifest.json">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="var(--accent)">
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
     <link rel="icon" type="image/png" href="/static/icon-192.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,20 +21,42 @@
             navigator.serviceWorker.register('/sw.js');
         }
     </script>
+    <link rel="stylesheet" href="/static/portal-theme.css">
 
     <style>
         :root {
             color-scheme: dark;
+            --bg-main: #0f172a;
+            --bg-surface: #1e293b;
+            --bg-card: #1e293b;
+            --bg-muted: #334155;
+            --border-color: #334155;
+            --border-strong: #475569;
+            --accent: #2563eb;
+            --accent-2: #3b82f6;
+            --accent-bright: #38bdf8;
+            --accent-text: #ffffff;
+            --accent-soft: #60a5fa;
+            --badge-accent: #2563eb;
+            --highlight: #93c5fd;
+            --link: #60a5fa;
+            --text: #ffffff;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --text-soft: #cbd5e1;
+            --text-secondary: #e2e8f0;
+            --nav-active-bg: rgba(37,99,235,0.15);
+            --input-bg: #334155;
         }
         body {
-            background-color: #0f172a;
+            background-color: var(--bg-main);
             color: #ffffff;
             font-family: Arial, sans-serif;
             margin: 0;
             padding: 0;
         }
         nav {
-            background-color: #1e293b;
+            background-color: var(--bg-surface);
             padding: 15px 20px;
             display: flex;
             justify-content: space-between;
@@ -45,7 +67,7 @@
             z-index: 50;
         }
         nav h1 {
-            color: #60a5fa;
+            color: var(--link);
             margin: 0;
             font-size: 18px;
             display: none; /* replaced by logo */
@@ -70,26 +92,26 @@
             background-color: rgba(239, 68, 68, 0.05);
             font-size: 12px;
         }
-        .wn-tab { background:#334155; color:#94a3b8; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; }
+        .wn-tab { background:var(--bg-muted); color:var(--text-muted); border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; }
         .wn-tab.active { background:#7c3aed; color:#fff; }
-        .fix-filter { background:#334155; color:#94a3b8; border:none; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; }
-        .fix-filter.active-filter { background:#2563eb; color:#fff; }
-        .fixture-row { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid #1e293b; }
+        .fix-filter { background:var(--bg-muted); color:var(--text-muted); border:none; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; }
+        .fix-filter.active-filter { background:var(--accent); color:var(--accent-text); }
+        .fixture-row { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--bg-surface); }
         .fixture-crest { width:24px; height:24px; object-fit:contain; }
         .fixture-teams { flex:1; font-size:13px; font-weight:bold; }
-        .fixture-meta { font-size:11px; color:#64748b; text-align:right; white-space:nowrap; }
-        .fixture-bell { background:none; border:1px solid #334155; border-radius:4px; padding:3px 7px; font-size:13px; cursor:pointer; }
+        .fixture-meta { font-size:11px; color:var(--text-dim); text-align:right; white-space:nowrap; }
+        .fixture-bell { background:none; border:1px solid var(--bg-muted); border-radius:4px; padding:3px 7px; font-size:13px; cursor:pointer; }
         .fixture-bell.following { border-color:#4ade80; }
         .wn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:8px; max-height:280px; overflow-y:auto; }
-        .wn-tile { background:#0f172a; border-radius:6px; padding:6px; text-align:center; font-size:10px; color:#cbd5e1; }
-        .wn-tile .yr { color:#64748b; font-size:9px; display:block; margin-top:2px; }
+        .wn-tile { background:var(--bg-main); border-radius:6px; padding:6px; text-align:center; font-size:10px; color:var(--text-soft); }
+        .wn-tile .yr { color:var(--text-dim); font-size:9px; display:block; margin-top:2px; }
         .expiry-pill {
             background-color: rgba(59, 130, 246, 0.15);
             border: 1px solid rgba(59, 130, 246, 0.4);
             padding: 4px 10px;
             border-radius: 999px;
             font-size: 11px;
-            color: #93c5fd;
+            color: var(--highlight);
         }
         .main-wrapper {
             display: flex;
@@ -98,13 +120,13 @@
         /* Hamburger button - mobile only */
         .mob-menu-btn {
             display: none;
-            background: #2563eb; border: none; color: white;
+            background: var(--accent); border: none; color: var(--accent-text);
             font-size: 18px; cursor: pointer; padding: 6px 12px;
             border-radius: 6px; font-weight: bold; z-index: 60;
         }
         .mob-section-title {
             display: none;
-            font-size: 13px; color: #94a3b8; margin-left: 4px;
+            font-size: 13px; color: var(--text-muted); margin-left: 4px;
         }
         /* On mobile the sidebar is hidden - show via hamburger only */
         @media (max-width: 900px) {
@@ -119,19 +141,19 @@
         .dash-sidebar {
             width: 200px;
             flex-shrink: 0;
-            background-color: #1e293b;
+            background-color: var(--bg-surface);
             padding: 10px 0;
             position: sticky;
             top: 70px;
             height: calc(100vh - 70px);
             overflow-y: auto;
-            border-right: 1px solid #334155;
+            border-right: 1px solid var(--bg-muted);
             z-index: 35;
         }
         .dash-sidebar-label {
             font-size: 10px;
             text-transform: uppercase;
-            color: #64748b;
+            color: var(--text-dim);
             font-weight: bold;
             padding: 10px 14px 4px;
             letter-spacing: 0.08em;
@@ -142,13 +164,13 @@
             gap: 8px;
             padding: 9px 14px;
             font-size: 13px;
-            color: #94a3b8;
+            color: var(--text-muted);
             cursor: pointer;
             border-left: 3px solid transparent;
             white-space: nowrap;
         }
-        .dash-nav-item:hover { background-color: #334155; color: #e2e8f0; }
-        .dash-nav-item.active { background-color: rgba(37,99,235,0.15); color: #60a5fa; border-left-color: #2563eb; }
+        .dash-nav-item:hover { background-color: var(--bg-muted); color: var(--text-secondary); }
+        .dash-nav-item.active { background-color: var(--nav-active-bg); color: var(--link); border-left-color: var(--accent); }
         .dash-content {
             flex: 1;
             padding: 14px 16px;
@@ -158,7 +180,7 @@
         .dash-section { display: none; }
         .dash-section.active { display: block; }
         .card {
-            background-color: #1e293b;
+            background-color: var(--bg-card);
             padding: 18px;
             border-radius: 12px;
             box-shadow: 0 3px 8px -2px rgba(0,0,0,0.4);
@@ -171,7 +193,7 @@
         }
         .card p {
             font-size: 13px;
-            color: #94a3b8;
+            color: var(--text-muted);
         }
         .search-box {
             display: flex;
@@ -180,17 +202,17 @@
         .search-box input {
             flex: 1;
             padding: 10px;
-            background-color: #334155;
-            border: 1px solid #475569;
+            background-color: var(--bg-muted);
+            border: 1px solid var(--border-strong);
             border-radius: 6px;
             color: #ffffff;
             font-size: 14px;
             outline: none;
         }
         .search-box button {
-            background-color: #2563eb;
+            background-color: var(--accent);
             border: none;
-            color: #ffffff;
+            color: var(--accent-text);
             padding: 0 14px;
             border-radius: 6px;
             font-size: 14px;
@@ -204,7 +226,7 @@
             margin-top: 16px;
         }
         .media-card {
-            background-color: #334155;
+            background-color: var(--bg-muted);
             padding: 10px;
             border-radius: 8px;
             display: flex;
@@ -216,7 +238,7 @@
             height: 90px;
             object-fit: cover;
             border-radius: 6px;
-            background-color: #0f172a;
+            background-color: var(--bg-main);
         }
         .media-info h4 {
             margin: 0 0 4px 0;
@@ -225,7 +247,7 @@
         .media-info p {
             margin: 0 0 6px 0;
             font-size: 12px;
-            color: #9ca3af;
+            color: var(--text-muted);
         }
         .req-btn {
             background-color: #16a34a;
@@ -243,16 +265,16 @@
             font-size: 13px;
         }
         th {
-            background-color: #334155;
+            background-color: var(--bg-muted);
             padding: 8px;
             text-align: left;
             font-size: 11px;
             text-transform: uppercase;
-            color: #cbd5e1;
+            color: var(--text-soft);
         }
         td {
             padding: 8px;
-            border-bottom: 1px solid #334155;
+            border-bottom: 1px solid var(--bg-muted);
             vertical-align: middle;
         }
         .status-badge {
@@ -267,8 +289,8 @@
             width: 100%;
             box-sizing: border-box;
             padding: 10px;
-            background-color: #334155;
-            border: 1px solid #475569;
+            background-color: var(--bg-muted);
+            border: 1px solid var(--border-strong);
             border-radius: 6px;
             color: #ffffff;
             font-size: 13px;
@@ -276,8 +298,8 @@
         }
         .btn-primary {
             width: 100%;
-            background: linear-gradient(90deg, #2563eb, #3b82f6);
-            color: white;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            color: var(--accent-text);
             border: none;
             padding: 10px;
             border-radius: 6px;
@@ -299,7 +321,7 @@
         .section-title {
             font-size: 13px;
             text-transform: uppercase;
-            color: #9ca3af;
+            color: var(--text-muted);
             margin-bottom: 4px;
             font-weight: bold;
         }
@@ -374,29 +396,29 @@
         .home-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-bottom:12px; }
         .home-grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-bottom:12px; }
         .home-grid .card, .home-grid-2 .card { margin-bottom:0; display:flex; flex-direction:column; }
-        .home-label { font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:bold; letter-spacing:0.05em; margin-bottom:6px; }
+        .home-label { font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:bold; letter-spacing:0.05em; margin-bottom:6px; }
         .home-big { font-size:24px; font-weight:900; line-height:1.1; }
-        .home-sub { font-size:12px; color:#94a3b8; margin-top:4px; }
-        .home-btn { margin-top:auto; align-self:flex-start; background:#334155; color:#e2e8f0; border:none; padding:7px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; }
-        .home-btn.primary { background:linear-gradient(90deg,#2563eb,#38bdf8); color:#fff; }
+        .home-sub { font-size:12px; color:var(--text-muted); margin-top:4px; }
+        .home-btn { margin-top:auto; align-self:flex-start; background:var(--bg-muted); color:var(--text-secondary); border:none; padding:7px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; }
+        .home-btn.primary { background:linear-gradient(90deg,var(--accent),var(--accent-bright)); color:var(--accent-text); }
         .home-spacer { height:12px; }
-        .quota-row { display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; margin-bottom:6px; }
-        .quota-bar { flex:1; height:6px; background:#0f172a; border-radius:999px; overflow:hidden; }
+        .quota-row { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-soft); margin-bottom:6px; }
+        .quota-bar { flex:1; height:6px; background:var(--bg-main); border-radius:999px; overflow:hidden; }
         .quota-bar span { display:block; height:100%; background:linear-gradient(90deg,#16a34a,#4ade80); border-radius:999px; }
         .quota-bar span.low { background:linear-gradient(90deg,#d97706,#fbbf24); }
         .quota-bar span.none { background:#ef4444; }
-        .home-list-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #334155; font-size:13px; }
+        .home-list-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--bg-muted); font-size:13px; }
         .home-list-item:last-child { border-bottom:none; }
-        .home-list-item img { width:32px; height:48px; object-fit:cover; border-radius:4px; background:#0f172a; flex-shrink:0; }
+        .home-list-item img { width:32px; height:48px; object-fit:cover; border-radius:4px; background:var(--bg-main); flex-shrink:0; }
         .home-list-item .grow { flex:1; min-width:0; }
         .home-list-item .title { font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .status-badge.done { background-color:rgba(34,197,94,0.2); color:#4ade80; }
         /* Telegram banner (replaces the old full-screen pop-up) */
         .tg-banner { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:linear-gradient(90deg, rgba(37,99,235,0.25), rgba(56,189,248,0.12)); border:1px solid rgba(59,130,246,0.5); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
-        .tg-banner .tg-text { flex:1; min-width:200px; font-size:13px; color:#cbd5e1; line-height:1.5; }
+        .tg-banner .tg-text { flex:1; min-width:200px; font-size:13px; color:var(--text-soft); line-height:1.5; }
         .tg-banner .tg-text b { color:#fff; }
         .tg-banner .btn-primary { width:auto; padding:8px 14px; font-size:13px; }
-        .tg-banner .tg-later { background:none; border:none; color:#94a3b8; font-size:12px; text-decoration:underline; cursor:pointer; }
+        .tg-banner .tg-later { background:none; border:none; color:var(--text-muted); font-size:12px; text-decoration:underline; cursor:pointer; }
         /* Bottom tab bar - phones only */
         .bottom-tabs { display:none; }
         @media (max-width: 900px) {
@@ -406,21 +428,24 @@
             .quota-row span:first-child { width:auto !important; min-width:62px; }
             .bottom-tabs {
                 display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40;
-                background:#1e293b; border-top:1px solid #334155;
+                background:var(--bg-surface); border-top:1px solid var(--bg-muted);
                 padding:6px 4px calc(6px + env(safe-area-inset-bottom));
             }
             .bottom-tabs button {
-                flex:1; background:none; border:none; color:#94a3b8; font-size:10px; font-weight:bold;
+                flex:1; background:none; border:none; color:var(--text-muted); font-size:10px; font-weight:bold;
                 display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; cursor:pointer;
             }
             .bottom-tabs button .ic { font-size:18px; line-height:1; }
-            .bottom-tabs button.active { color:#60a5fa; }
+            .bottom-tabs button.active { color:var(--link); }
             body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
         }
 </style>
 </head>
 <body>
-
+    <div id="club-crest-watermark" aria-hidden="true"></div>
+    <div id="season-overlay-root" aria-hidden="true"></div>
+    <img class="club-crest-badge content-badge" alt="" aria-hidden="true">
+    <script>window.PORTAL_THEME = {{ portal_theme | tojson }};</script>
 
     {% if show_warning and days_left is not none %}
     <div style="background: linear-gradient(90deg, #b45309, #d97706); color: #ffffff; padding: 10px 14px; text-align: center; font-size: 13px; font-weight: bold;">
@@ -448,16 +473,21 @@
             <button class="mob-menu-btn" onclick="toggleMobMenu()" aria-label="Menu">☰</button>
             <span class="mob-section-title">Home</span>
             <img src="/static/logo.png" alt="Trotters Independent TV Streamers" class="logo-img">
+            <img class="club-crest-badge nav-badge" alt="">
         </div>
         <h1>SimplyRocks Portal</h1>
         <div class="nav-right">
+            <button type="button" class="theme-chip" onclick="goDash('themes')" title="Portal theme">
+                <span class="theme-swatch" data-theme-swatch></span>
+                <span data-theme-label>Default</span>
+            </button>
             <div class="expiry-pill">
                 📅 Expiry:
                 <strong style="color: #ffffff;">
                     {{ expiry_date if expiry_date else 'Checking...' }}
                 </strong>
                 {% if days_left is not none %}
-                    <span style="margin-left:6px; font-size:11px; color:#e5e7eb;">
+                    <span style="margin-left:6px; font-size:11px; color:var(--text-secondary);">
                         ({{ days_left }} days left)
                     </span>
                 {% endif %}
@@ -475,12 +505,13 @@
         <!-- Sidebar Navigation -->
         <div class="dash-sidebar" id="dash-sidebar">
             <button onclick="closeMobMenu()" style="display:none;" class="mob-close-btn" id="mob-close-btn"
-                style="position:absolute;top:12px;right:12px;background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+                style="position:absolute;top:12px;right:12px;background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;">✕</button>
             <div class="dash-sidebar-label">Dashboard</div>
             <div class="dash-nav-item active" onclick="showDash('home',this)"><span>🏠</span><span>Home</span></div>
             <div class="dash-nav-item" onclick="showDash('report',this)"><span>⚠️</span><span>Report an Issue</span></div>
             <div class="dash-nav-item" onclick="showDash('player',this)"><span>📺</span><span>TV Player</span></div>
             <div class="dash-nav-item" onclick="showDash('sports',this)"><span>⚽</span><span>Sport</span></div>
+            <div class="dash-nav-item" onclick="showDash('themes',this)"><span>🎨</span><span>Themes</span><img class="club-crest-badge sidebar-badge" alt=""></div>
             <div class="dash-nav-item" onclick="showDash('requests',this)"><span>🎬</span><span>Requests</span></div>
             <div class="dash-sidebar-label">Billing</div>
             <div class="dash-nav-item" onclick="showDash('renew',this)"><span>🔄</span><span>Renew / Upgrade</span></div>
@@ -573,14 +604,14 @@
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                         <div class="home-label" style="margin:0;">Your latest requests</div>
-                        <a href="#" onclick="goDash('requests'); return false;" style="font-size:12px; color:#60a5fa; text-decoration:none;">See all</a>
+                        <a href="#" onclick="goDash('requests'); return false;" style="font-size:12px; color:var(--link); text-decoration:none;">See all</a>
                     </div>
                     {% for req in requests[:3] %}
                     <div class="home-list-item">
                         {% if req.poster %}<img src="{{ req.poster }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">{% endif %}
                         <div class="grow">
-                            <div class="title">{{ req.title }}{% if req.year %} <span style="color:#64748b; font-weight:normal;">({{ req.year }})</span>{% endif %}</div>
-                            <div style="font-size:11px; color:#94a3b8; text-transform:capitalize;">{{ 'TV show' if req.media_type == 'tv' else req.media_type }}{% if req.season_number %} · Season {{ req.season_number }}{% if req.episode_number %}, Ep {{ req.episode_number }}{% endif %}{% endif %}</div>
+                            <div class="title">{{ req.title }}{% if req.year %} <span style="color:var(--text-dim); font-weight:normal;">({{ req.year }})</span>{% endif %}</div>
+                            <div style="font-size:11px; color:var(--text-muted); text-transform:capitalize;">{{ 'TV show' if req.media_type == 'tv' else req.media_type }}{% if req.season_number %} · Season {{ req.season_number }}{% if req.episode_number %}, Ep {{ req.episode_number }}{% endif %}{% endif %}</div>
                         </div>
                         <span class="status-badge {{ 'done' if req.status == 'Completed' else '' }}">{{ req.status }}</span>
                     </div>
@@ -592,8 +623,8 @@
                 <!-- Football -->
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                        <div class="home-label" style="margin:0;">⚽ Your next matches</div>
-                        <a href="#" onclick="goDash('sports'); return false;" style="font-size:12px; color:#60a5fa; text-decoration:none;">Sport</a>
+                        <div class="home-label" style="margin:0;"><img class="club-crest-badge card-badge" alt="">⚽ Your next matches</div>
+                        <a href="#" onclick="goDash('sports'); return false;" style="font-size:12px; color:var(--link); text-decoration:none;">Sport</a>
                     </div>
                     <div id="home-fixtures"><p style="margin:6px 0 0;">Loading...</p></div>
                 </div>
@@ -603,7 +634,7 @@
             <div class="card" style="border:1px solid rgba(168,85,247,0.4); margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <h2 style="color:#c084fc; margin:0; font-size:16px;">🆕 What's New</h2>
-                <span style="font-size:11px; color:#64748b;">Latest additions</span>
+                <span style="font-size:11px; color:var(--text-dim);">Latest additions</span>
             </div>
             <div style="display:flex; gap:6px; margin-bottom:10px;">
                 <button class="wn-tab active" onclick="switchWn('movies',this)">🎬 Movies</button>
@@ -611,7 +642,7 @@
             </div>
             <div id="wn-movies" class="wn-grid"></div>
             <div id="wn-series" class="wn-grid" style="display:none;"></div>
-            <p id="wn-loading" style="font-size:12px; color:#64748b; margin:0;">Loading...</p>
+            <p id="wn-loading" style="font-size:12px; color:var(--text-dim); margin:0;">Loading...</p>
         </div>
         </div>
 
@@ -624,10 +655,10 @@
                         <input type="text" id="channel-search-input" oninput="searchChannelsLive()" placeholder="Type channel name (e.g. Sky Sports)..."
                                class="form-field" style="margin-bottom:0;">
                         <div id="channel-dropdown-results"
-                             style="display:none; position:absolute; top:100%; left:0; right:0; background-color:#1e293b; border:1px solid #475569; border-radius:6px; max-height:180px; overflow-y:auto; z-index:20;"></div>
+                             style="display:none; position:absolute; top:100%; left:0; right:0; background-color:var(--bg-surface); border:1px solid var(--border-strong); border-radius:6px; max-height:180px; overflow-y:auto; z-index:20;"></div>
                     </div>
-                    <div id="channel-reporting-options" style="display:none; margin-top:10px; border-top:1px solid #334155; padding-top:10px;">
-                        <span style="font-size: 13px; color:#cbd5e1;">Selected Stream:
+                    <div id="channel-reporting-options" style="display:none; margin-top:10px; border-top:1px solid var(--bg-muted); padding-top:10px;">
+                        <span style="font-size: 13px; color:var(--text-soft);">Selected Stream:
                             <b id="selected-channel-display" style="color:#fff;">None</b>
                         </span>
                         <input type="hidden" id="selected-channel-id">
@@ -654,7 +685,7 @@
                     </div>
                     <div id="vod-search-results" class="results-grid"></div>
 
-                    <div id="vod-reporting-options" style="display:none; border-top:1px solid #334155; padding-top:10px; margin-top:10px;">
+                    <div id="vod-reporting-options" style="display:none; border-top:1px solid var(--bg-muted); padding-top:10px; margin-top:10px;">
                         <span style="font-size: 13px;">Reporting Fault For:
                             <b id="selected-vod-display" style="color:#fff;">None</b>
                         </span>
@@ -694,7 +725,7 @@
                         <option value="Sky Q">Sky Q (Legacy)</option>
                     </select>
 
-                    <div id="app-report-options" style="display:none; border-top:1px solid #334155; padding-top:10px; margin-top:10px;">
+                    <div id="app-report-options" style="display:none; border-top:1px solid var(--bg-muted); padding-top:10px; margin-top:10px;">
                         <label class="section-title">Issue Type:</label>
                         <select id="app-issue-type" onchange="toggleAppOtherTextInput(this.value)" class="form-field">
                             <option value="Playlist Not Loading">📋 Playlist Not Loading</option>
@@ -716,7 +747,7 @@
             <!-- My reported issues -->
                 <div class="card">
                     <h2>My Reported Issues</h2>
-                    <p style="font-size:12px; color:#94a3b8; margin-top:-6px;">
+                    <p style="font-size:12px; color:var(--text-muted); margin-top:-6px;">
                         Channel, VOD, and app issues you've reported. Once fixed, they'll disappear from this list.
                     </p>
                     <table>
@@ -734,12 +765,12 @@
                                     {% if issue.kind == 'channel' %}📺{% elif issue.kind == 'vod' %}🎬{% else %}📱{% endif %}
                                     {{ issue.label }}
                                 </td>
-                                <td style="font-size:12px; color:#9ca3af;">{{ issue.detail }}</td>
+                                <td style="font-size:12px; color:var(--text-muted);">{{ issue.detail }}</td>
                                 <td><span class="status-badge">Pending</span></td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="3" style="text-align:center; color:#64748b; padding: 16px;">No issues reported.</td>
+                                <td colspan="3" style="text-align:center; color:var(--text-dim); padding: 16px;">No issues reported.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -755,41 +786,45 @@
                 <a href="/ios_player" class="btn-primary" style="display:block; text-align:center; text-decoration:none; box-sizing:border-box; background:linear-gradient(90deg, #dc2626, #f97316); margin-bottom:10px;">
                     📺 Open IPTV Player
                 </a>
-                <p style="font-size:12px; color:#94a3b8; margin:0;">VLC required for playback. Available free on iOS (App Store) and Android (Play Store).</p>
+                <p style="font-size:12px; color:var(--text-muted); margin:0;">VLC required for playback. Available free on iOS (App Store) and Android (Play Store).</p>
             </div>
         </div>
 
         <!-- SPORTS -->
         <div class="dash-section" id="dash-sports">
 
+            <div class="card" id="sport-theme-switcher" style="border:1px solid var(--border-color);">
+                <p style="font-size:12px; color:var(--text-muted); margin:0;">Loading theme...</p>
+            </div>
+
             <!-- My Teams + Next Fixture -->
             <div class="card" style="border:1px solid rgba(34,197,94,0.4);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <h2 style="color:#4ade80; margin:0;">⚽ My Teams</h2>
+                    <h2 style="color:#4ade80; margin:0;"><img class="club-crest-badge card-badge" alt="">⚽ My Teams</h2>
                     <div style="display:flex; gap:8px;">
-                        <button onclick="refreshFixtures(this)" style="background:#334155; color:#94a3b8; border:none; padding:6px 10px; border-radius:6px; font-size:11px; cursor:pointer;">🔄 Refresh</button>
-                        <button onclick="showTeamPicker()" style="background:#2563eb; color:white; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">+ Follow a Team</button>
+                        <button onclick="refreshFixtures(this)" style="background:var(--bg-muted); color:var(--text-muted); border:none; padding:6px 10px; border-radius:6px; font-size:11px; cursor:pointer;">🔄 Refresh</button>
+                        <button onclick="showTeamPicker()" style="background:var(--accent); color:var(--accent-text); border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">+ Follow a Team</button>
                     </div>
                 </div>
                 {% if not telegram_linked %}
                 <p style="font-size:11px; color:#f87171; margin:0 0 10px 0;">⚠️ Link your Telegram in Account settings to receive match alerts 30 mins before kick-off.</p>
                 {% endif %}
                 <div id="my-teams-list">
-                    <p style="font-size:12px; color:#64748b;">Loading...</p>
+                    <p style="font-size:12px; color:var(--text-dim);">Loading...</p>
                 </div>
             </div>
 
             <!-- Team Picker Modal -->
             <div id="team-picker-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center; padding:16px;">
-                <div style="background:#1e293b; border:1px solid #334155; border-radius:12px; padding:20px; max-width:420px; width:100%; max-height:80vh; overflow-y:auto;">
+                <div style="background:var(--bg-surface); border:1px solid var(--bg-muted); border-radius:12px; padding:20px; max-width:420px; width:100%; max-height:80vh; overflow-y:auto;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                         <h3 style="margin:0; color:#fff;">Follow a Team</h3>
-                        <button onclick="closeTeamPicker()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+                        <button onclick="closeTeamPicker()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer;">✕</button>
                     </div>
                     <input type="text" id="team-search-input" placeholder="Search teams..." oninput="filterTeamPicker(this.value)"
-                        style="width:100%; padding:9px; background:#334155; border:1px solid #475569; border-radius:6px; color:#fff; font-size:13px; margin-bottom:10px; box-sizing:border-box;">
+                        style="width:100%; padding:9px; background:var(--bg-muted); border:1px solid var(--border-strong); border-radius:6px; color:#fff; font-size:13px; margin-bottom:10px; box-sizing:border-box;">
                     <div id="team-picker-list">
-                        <p style="font-size:12px; color:#64748b;">Loading teams...</p>
+                        <p style="font-size:12px; color:var(--text-dim);">Loading teams...</p>
                     </div>
                 </div>
             </div>
@@ -832,9 +867,9 @@
                                     <div>
                                         <span style="font-size: 13px;">{{ req.title }} {% if req.year %}({{ req.year }}){% endif %}</span>
                                         {% if req.season_number and req.episode_number %}
-                                            <div style="font-size:11px; color:#93c5fd;">Season {{ req.season_number }}, Episode {{ req.episode_number }}</div>
+                                            <div style="font-size:11px; color:var(--highlight);">Season {{ req.season_number }}, Episode {{ req.episode_number }}</div>
                                         {% elif req.season_number %}
-                                            <div style="font-size:11px; color:#93c5fd;">Season {{ req.season_number }} (entire season)</div>
+                                            <div style="font-size:11px; color:var(--highlight);">Season {{ req.season_number }} (entire season)</div>
                                         {% endif %}
                                     </div>
                                 </td>
@@ -843,7 +878,7 @@
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="3" style="text-align:center; color:#64748b; padding: 16px;">No requests submitted yet.</td>
+                                <td colspan="3" style="text-align:center; color:var(--text-dim); padding: 16px;">No requests submitted yet.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -859,7 +894,7 @@
                             <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display">0.00</span></span>
                         </div>
                     </div>
-                    <p style="margin-top:8px; font-size:12px; color:#94a3b8;">
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
                         Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
                     </p>
                 </div>
@@ -883,8 +918,8 @@
                             <button onclick="applyMaxRenewalWallet()" style="background-color:#16a34a; color:white; border:none; padding:10px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">Use Max</button>
                         </div>
                     </div>
-                    <div style="background-color:#020617; padding:12px; border-radius:8px; border:1px solid #334155; text-align:center; margin-bottom:10px;">
-                        <span id="plan-title-display" style="font-size:12px; text-transform:uppercase; color:#94a3b8;">Premium 1-Year (1 Connection)</span><br>
+                    <div style="background-color:#020617; padding:12px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span id="plan-title-display" style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Premium 1-Year (1 Connection)</span><br>
                         <span id="plan-price-display" style="font-size:24px; font-weight:900; color:#ffffff;">£75.00</span>
                         <span id="discount-note" style="display:none; font-size:11px; color:#4ade80; margin-top:4px; font-weight:bold;"></span>
                     </div>
@@ -894,7 +929,7 @@
             <!-- Add a Connection -->
                 <div class="card" style="border:1px solid rgba(99,102,241,0.4);">
                     <h2 style="color:#818cf8;">➕ Add an Extra Connection</h2>
-                    <p style="font-size:13px; color:#94a3b8;">Add one additional simultaneous connection to your existing line — £25.00.</p>
+                    <p style="font-size:13px; color:var(--text-muted);">Add one additional simultaneous connection to your existing line — £25.00.</p>
                     <div id="add-conn-wallet-row" style="display:none; margin-bottom:10px;">
                         <label class="section-title" style="color:#4ade80;">Use Wallet Credit (available: £<span id="add-conn-wallet-avail">0.00</span>):</label>
                         <div style="display:flex; gap:8px; align-items:center;">
@@ -904,8 +939,8 @@
                             <button onclick="applyMaxAddConnWallet()" style="background-color:#16a34a; color:white; border:none; padding:10px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">Use Max</button>
                         </div>
                     </div>
-                    <div style="background-color:#020617; padding:12px; border-radius:8px; border:1px solid #334155; text-align:center; margin-bottom:10px;">
-                        <span style="font-size:12px; text-transform:uppercase; color:#94a3b8;">Extra Connection (One-Off)</span><br>
+                    <div style="background-color:#020617; padding:12px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Extra Connection (One-Off)</span><br>
                         <span id="add-conn-price-display" style="font-size:24px; font-weight:900; color:#ffffff;">£25.00</span>
                         <span id="add-conn-discount-note" style="display:none; font-size:11px; color:#4ade80; margin-top:4px; font-weight:bold;"></span>
                     </div>
@@ -917,7 +952,7 @@
                 <h2 style="color:#fbbf24;">Renew a Friend's Line</h2>
                 <p>Renew one of your referred friends' IPTV subscriptions.</p>
                 <div id="friend-renewal-section">
-                    <p style="font-size:12px; color:#94a3b8;">Loading your friends...</p>
+                    <p style="font-size:12px; color:var(--text-muted);">Loading your friends...</p>
                 </div>
             </div>
         </div>
@@ -931,13 +966,13 @@
                             <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display-2">0.00</span></span>
                         </div>
                     </div>
-                    <p style="margin-top:8px; font-size:12px; color:#94a3b8;">
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
                         Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
                     </p>
                 </div>
             <!-- Spotify purchase -->
                 <div class="card" style="border:1px solid rgba(59,130,246,0.4);">
-                    <h2 style="color:#60a5fa;">Spotify Subscription (£45)</h2>
+                    <h2 style="color:var(--link);">Spotify Subscription (£45)</h2>
                     <p>Upgrade your Spotify account to our premium package.</p>
                     <label class="section-title">Spotify Email:</label>
                     <input type="text" id="spotify-username" class="form-field" placeholder="Spotify email">
@@ -952,8 +987,8 @@
                             <button onclick="applyMaxSpotifyWallet()" style="background-color:#16a34a; color:white; border:none; padding:10px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">Use Max</button>
                         </div>
                     </div>
-                    <div style="background-color:#020617; padding:12px; border-radius:8px; border:1px solid #334155; text-align:center; margin-bottom:10px;">
-                        <span style="font-size:12px; text-transform:uppercase; color:#94a3b8;">Spotify Upgrade</span><br>
+                    <div style="background-color:#020617; padding:12px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Spotify Upgrade</span><br>
                         <span id="spotify-price-display" style="font-size:22px; font-weight:900;">£45.00</span>
                         <span id="spotify-discount-note" style="display:none; font-size:11px; color:#4ade80; margin-top:4px; font-weight:bold;"></span>
                     </div>
@@ -969,7 +1004,7 @@
                             <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display-3">0.00</span></span>
                         </div>
                     </div>
-                    <p style="margin-top:8px; font-size:12px; color:#94a3b8;">
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
                         Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
                     </p>
                 </div>
@@ -981,7 +1016,7 @@
                         <strong>You earn £{{ "%.2f"|format(new_friend_bonus or 0.0) }} wallet credit</strong>
                         for each new sign-up.
                     </p>
-                    <p style="font-size:12px; color:#94a3b8; margin-top:4px;">
+                    <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">
                         Share the portal link:
                         <code>https://tinyurl.com/avatarportal</code>,
                         then create their line here to earn your bonus.
@@ -999,8 +1034,8 @@
                     </div>
                     <label class="section-title">Friend's Mobile / Phone:</label>
                     <input type="text" id="ref-phone-number" class="form-field" placeholder="e.g. 07123456789" oninput="validateReferralFormInputs()">
-                    <div style="background-color:#020617; padding:10px; border-radius:8px; border:1px solid #334155; text-align:center; margin-bottom:10px;">
-                        <span style="font-size:12px; text-transform:uppercase; color:#94a3b8;">Friend 1-Year Line</span><br>
+                    <div style="background-color:#020617; padding:10px; border-radius:8px; border:1px solid var(--bg-muted); text-align:center; margin-bottom:10px;">
+                        <span style="font-size:12px; text-transform:uppercase; color:var(--text-muted);">Friend 1-Year Line</span><br>
                         <span style="font-size:20px; font-weight:900; color:#ffffff;">£75.00</span>
                     </div>
                     <div id="paypal-referral-lockout-mask" style="pointer-events:none; opacity:0.3;">
@@ -1008,17 +1043,17 @@
                     </div>
                     <div id="referral-success-receipt" style="display:none; background-color:#020617; padding:10px; border-radius:8px; border:1px solid #16a34a; margin-top:10px; font-size:12px;">
                         <p style="margin:0 0 6px 0; color:#4ade80; font-weight:bold;">Friend account created:</p>
-                        <div style="background-color:#1e293b; padding:8px; border-radius:6px; font-family:monospace;">
+                        <div style="background-color:var(--bg-surface); padding:8px; border-radius:6px; font-family:monospace;">
                             Username: <span id="rec-user" style="color:#ffffff;"></span><br>
                             Password: <span id="rec-pass" style="color:#ffffff;"></span>
                         </div>
                         <p style="margin:10px 0 6px 0; color:#4ade80; font-weight:bold;">Setup instructions for your friend:</p>
                         <textarea id="rec-instructions" readonly rows="6"
-                                  style="width:100%; box-sizing:border-box; background-color:#1e293b; color:#e5e7eb; border:1px solid #334155; border-radius:6px; padding:8px; font-family:monospace; font-size:11px; resize:vertical;"></textarea>
+                                  style="width:100%; box-sizing:border-box; background-color:var(--bg-surface); color:var(--text-secondary); border:1px solid var(--bg-muted); border-radius:6px; padding:8px; font-family:monospace; font-size:11px; resize:vertical;"></textarea>
                         <button type="button" onclick="copyReferralInstructions(this)" class="btn-secondary" style="margin-top:8px;">
                             📋 Copy Instructions
                         </button>
-                        <p style="margin:6px 0 0 0; color:#94a3b8; font-size:11px;">
+                        <p style="margin:6px 0 0 0; color:var(--text-muted); font-size:11px;">
                             Copy this and send it to your friend however you like (text, WhatsApp, etc.) - it already has their username and password filled in.
                         </p>
                     </div>
@@ -1036,21 +1071,21 @@
         <div class="dash-section" id="dash-suggestions">
             <div class="card" style="border:1px solid rgba(251,191,36,0.4);">
                 <h2 style="color:#fbbf24;">💡 Submit a Suggestion</h2>
-                <p style="font-size:13px; color:#94a3b8; margin-bottom:12px;">Got an idea to improve the service? We'd love to hear it!</p>
+                <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Got an idea to improve the service? We'd love to hear it!</p>
                 <textarea id="suggestion-text" placeholder="Type your suggestion here..." rows="4"
-                    style="width:100%; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; padding:10px; font-size:13px; resize:vertical; box-sizing:border-box; margin-bottom:10px;"></textarea>
+                    style="width:100%; background:var(--bg-main); border:1px solid var(--bg-muted); border-radius:8px; color:#fff; padding:10px; font-size:13px; resize:vertical; box-sizing:border-box; margin-bottom:10px;"></textarea>
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span id="suggestion-char-count" style="font-size:11px; color:#64748b;">0 / 1000</span>
+                    <span id="suggestion-char-count" style="font-size:11px; color:var(--text-dim);">0 / 1000</span>
                     <button onclick="submitSuggestion(this)" style="background:linear-gradient(90deg,#d97706,#fbbf24); color:#000; border:none; padding:10px 20px; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer;">Send Suggestion</button>
                 </div>
                 <p id="suggestion-msg" style="display:none; font-size:12px; margin:8px 0 0 0;"></p>
             </div>
 
             <!-- My previous suggestions -->
-            <div class="card" style="border:1px solid #334155;">
-                <h2 style="color:#94a3b8;">My Suggestions</h2>
+            <div class="card" style="border:1px solid var(--bg-muted);">
+                <h2 style="color:var(--text-muted);">My Suggestions</h2>
                 <div id="my-suggestions-list">
-                    <p style="font-size:12px; color:#64748b;">Loading...</p>
+                    <p style="font-size:12px; color:var(--text-dim);">Loading...</p>
                 </div>
             </div>
         </div>
@@ -1058,7 +1093,7 @@
         <div class="dash-section" id="dash-downloads">
             <!-- Download Centre -->
                 <div class="card" style="border:1px solid rgba(96,165,250,0.4);">
-                    <h2 style="color:#60a5fa;">Download Centre</h2>
+                    <h2 style="color:var(--link);">Download Centre</h2>
                     <p>Get the app directly on your phone to watch on the go.</p>
                     <a href="https://aftv.news/1110553" target="_blank" rel="noopener noreferrer" class="btn-primary" style="display:block; text-align:center; text-decoration:none; box-sizing:border-box;">
                         📲 Download Sky Glass App
@@ -1072,24 +1107,34 @@
 
         </div>
 
+        <div class="dash-section" id="dash-themes">
+            <div id="themes-tab-root">
+                <div class="card"><p>Loading themes...</p></div>
+            </div>
+        </div>
+
         <div class="dash-section" id="dash-account">
+            <div class="card" id="account-theme-card" style="border:1px solid var(--border-color);">
+                <h2>Appearance / Portal Theme</h2>
+                <p>Loading theme...</p>
+            </div>
             <!-- Account Details -->
             <div class="card" style="border:1px solid rgba(99,102,241,0.4);">
                 <h2 style="color:#818cf8;">Account Details</h2>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:4px;">
                     <div>
                         <div class="section-title">Username</div>
-                        <div style="font-size:15px; font-weight:bold; color:#fff; font-family:monospace; background:#0f172a; padding:8px 10px; border-radius:6px;">{{ username }}</div>
+                        <div style="font-size:15px; font-weight:bold; color:#fff; font-family:monospace; background:var(--bg-main); padding:8px 10px; border-radius:6px;">{{ username }}</div>
                     </div>
                     <div>
                         <div class="section-title">Password</div>
                         <div style="display:flex; align-items:center; gap:6px;">
-                            <div id="account-password-display" style="font-size:15px; font-weight:bold; color:#fff; font-family:monospace; background:#0f172a; padding:8px 10px; border-radius:6px; flex:1; letter-spacing:0.1em;">••••••••</div>
-                            <button onclick="toggleAccountPassword(this)" style="background:#334155; border:none; color:#94a3b8; padding:8px 10px; border-radius:6px; cursor:pointer; font-size:12px; white-space:nowrap;">Show</button>
+                            <div id="account-password-display" style="font-size:15px; font-weight:bold; color:#fff; font-family:monospace; background:var(--bg-main); padding:8px 10px; border-radius:6px; flex:1; letter-spacing:0.1em;">••••••••</div>
+                            <button onclick="toggleAccountPassword(this)" style="background:var(--bg-muted); border:none; color:var(--text-muted); padding:8px 10px; border-radius:6px; cursor:pointer; font-size:12px; white-space:nowrap;">Show</button>
                         </div>
                     </div>
                 </div>
-                <p style="font-size:11px; color:#64748b; margin:8px 0 0 0;">These are your IPTV credentials — use them in TiviMate, the TV Player, or any other compatible app.</p>
+                <p style="font-size:11px; color:var(--text-dim); margin:8px 0 0 0;">These are your IPTV credentials — use them in TiviMate, the TV Player, or any other compatible app.</p>
             </div>
             <!-- Wallet card -->
                 <div class="card" style="border:1px solid rgba(34, 197, 94, 0.4);">
@@ -1099,14 +1144,14 @@
                             <span style="font-size:22px; font-weight:900;">£<span id="wallet-balance-display-4">0.00</span></span>
                         </div>
                     </div>
-                    <p style="margin-top:8px; font-size:12px; color:#94a3b8;">
+                    <p style="margin-top:8px; font-size:12px; color:var(--text-muted);">
                         Use wallet credit on IPTV renewals, Spotify, and friend renewals — enter how much to use on each product below.
                     </p>
                 </div>
             <!-- Rewards & Purchase history -->
                 <div class="card" style="border:1px solid rgba(148,163,184,0.5);">
                     <h2>Rewards & Purchase History</h2>
-                    <p style="font-size:12px; color:#94a3b8;">
+                    <p style="font-size:12px; color:var(--text-muted);">
                         Track your referral rewards and latest purchases.
                     </p>
                     <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:12px; margin-bottom:10px;">
@@ -1141,12 +1186,12 @@
                                         <td style="font-family:monospace; font-size:11px;">{{ p.order_id }}</td>
                                         <td>{{ p.amount }}</td>
                                         <td>{{ p.status }}</td>
-                                        <td style="font-size:11px; color:#9ca3af;">{{ p.timestamp }}</td>
+                                        <td style="font-size:11px; color:var(--text-muted);">{{ p.timestamp }}</td>
                                     </tr>
                                     {% endfor %}
                                 {% else %}
                                 <tr>
-                                    <td colspan="4" style="text-align:center; color:#64748b; padding:8px;">No purchases recorded yet.</td>
+                                    <td colspan="4" style="text-align:center; color:var(--text-dim); padding:8px;">No purchases recorded yet.</td>
                                 </tr>
                                 {% endif %}
                             </tbody>
@@ -1181,12 +1226,12 @@
                                         <td style="color:#4ade80; font-weight:bold;">
                                             £{{ "%.2f"|format(r.amount) }}
                                         </td>
-                                        <td style="font-size:11px; color:#9ca3af;">{{ r.timestamp }}</td>
+                                        <td style="font-size:11px; color:var(--text-muted);">{{ r.timestamp }}</td>
                                     </tr>
                                     {% endfor %}
                                 {% else %}
                                 <tr>
-                                    <td colspan="4" style="text-align:center; color:#64748b; padding:8px; font-size:12px;">
+                                    <td colspan="4" style="text-align:center; color:var(--text-dim); padding:8px; font-size:12px;">
                                         No referral rewards earned yet.
                                     </td>
                                 </tr>
@@ -1197,7 +1242,7 @@
                 </div>
                 <!-- Telegram linking -->
                 <div class="card" style="border:1px solid rgba(37,99,235,0.4);">
-                    <h2 style="color:#60a5fa;">Telegram Notifications</h2>
+                    <h2 style="color:var(--link);">Telegram Notifications</h2>
                     {% if telegram_linked %}
                         <p style="color:#4ade80;">✅ Your Telegram is linked. You'll get updates here about your requests and renewals.</p>
                     {% else %}
@@ -1213,10 +1258,10 @@
 
     <!-- Add to Home Screen modal (fixed overlay, outside sections) -->
     <div id="add-home-modal-overlay" style="display:none; position:fixed; inset:0; background-color:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center; padding:16px;">
-        <div style="background-color:#1e293b; border:1px solid rgba(37,99,235,0.6); border-radius:12px; padding:24px; max-width:380px; width:100%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+        <div style="background-color:var(--bg-surface); border:1px solid rgba(37,99,235,0.6); border-radius:12px; padding:24px; max-width:380px; width:100%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
             <div style="font-size:38px; margin-bottom:6px;">📲</div>
-            <h2 style="color:#60a5fa; margin:0 0 12px 0; font-size:18px;">Add to Home Screen</h2>
-            <div id="add-home-modal-steps" style="text-align:left; font-size:13px; color:#cbd5e1; line-height:1.7; margin-bottom:16px;"></div>
+            <h2 style="color:var(--link); margin:0 0 12px 0; font-size:18px;">Add to Home Screen</h2>
+            <div id="add-home-modal-steps" style="text-align:left; font-size:13px; color:var(--text-soft); line-height:1.7; margin-bottom:16px;"></div>
             <button type="button" onclick="document.getElementById('add-home-modal-overlay').style.display='none';"
                     class="btn-secondary" style="width:100%;">
                 Got it
@@ -1774,24 +1819,24 @@
             const container = document.getElementById('friends-list');
             const renewSection = document.getElementById('friend-renewal-section');
             if (container) {
-                container.innerHTML = '<p style="color:#94a3b8;">Loading friends...</p>';
+                container.innerHTML = '<p style="color:var(--text-muted);">Loading friends...</p>';
             }
             if (renewSection) {
-                renewSection.innerHTML = '<p style="font-size:12px; color:#94a3b8;">Loading...</p>';
+                renewSection.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">Loading...</p>';
             }
             try {
                 const response = await fetch('/get_referral_friends');
                 const list = await response.json();
                 if (!list.length) {
-                    if (container) container.innerHTML = '<p style="color:#64748b;">No referred friends yet.</p>';
-                    if (renewSection) renewSection.innerHTML = '<p style="font-size:12px; color:#64748b;">No referred friends yet. Refer a friend to renew their line here.</p>';
+                    if (container) container.innerHTML = '<p style="color:var(--text-dim);">No referred friends yet.</p>';
+                    if (renewSection) renewSection.innerHTML = '<p style="font-size:12px; color:var(--text-dim);">No referred friends yet. Refer a friend to renew their line here.</p>';
                     return;
                 }
                 container.innerHTML = '';
                 list.forEach(friend => {
                     const friendIdSafe = friend.friend_username.replace(/[^a-zA-Z0-9_-]/g, '_');
                     const wrapper = document.createElement('div');
-                    wrapper.style.borderBottom = '1px solid #334155';
+                    wrapper.style.borderBottom = '1px solid var(--bg-muted)';
                     wrapper.style.padding = '6px 0';
 
                     const daysText = friend.days_left !== null ? `(${friend.days_left} days)` : '';
@@ -1803,14 +1848,14 @@
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <div style="flex:1;">
                                 <div><strong>${friend.friend_username}</strong></div>
-                                <div style="font-size:11px; color:#9ca3af;">${expiryLine}</div>
+                                <div style="font-size:11px; color:var(--text-muted);">${expiryLine}</div>
                                 <div style="font-size:11px; color:#4ade80; margin-top:2px;">
                                     Renewing this friend will earn you
                                     <strong>£{{ "%.2f"|format(friend_renewal_bonus or 0.0) }}</strong> wallet credit.
                                 </div>
                                 <div style="margin-top:4px;">
-                                    <label style="font-size:11px; color:#9ca3af;">Connections:</label>
-                                    <select id="friend-conn-${friendIdSafe}" style="margin-left:4px; padding:2px 4px; font-size:11px; background-color:#020617; color:#e5e7eb; border:1px solid #475569; border-radius:4px;">
+                                    <label style="font-size:11px; color:var(--text-muted);">Connections:</label>
+                                    <select id="friend-conn-${friendIdSafe}" style="margin-left:4px; padding:2px 4px; font-size:11px; background-color:#020617; color:var(--text-secondary); border:1px solid var(--border-strong); border-radius:4px;">
                                         <option value="1" data-price="75.00">1</option>
                                         <option value="2" data-price="100.00">2</option>
                                         <option value="3" data-price="125.00">3</option>
@@ -1818,7 +1863,7 @@
                                     </select>
                                 </div>
                                 <div id="renew-container-${friendIdSafe}" style="margin-top:6px; display:none;">
-                                    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">
+                                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">
                                         Pay for <strong>${friend.friend_username}</strong> renewal:
                                     </div>
                                     <div id="paypal-friend-${friendIdSafe}"></div>
@@ -1846,12 +1891,12 @@
                         const friendIdSafe = friend.friend_username.replace(/[^a-zA-Z0-9_-]/g, '_');
                         const daysText = friend.days_left !== null ? ` — ${friend.days_left} days left` : '';
                         const div = document.createElement('div');
-                        div.style.cssText = 'border-bottom:1px solid #334155; padding:8px 0;';
+                        div.style.cssText = 'border-bottom:1px solid var(--bg-muted); padding:8px 0;';
                         div.innerHTML = `
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                                 <div>
                                     <strong>${friend.friend_username}</strong>
-                                    <span style="font-size:11px; color:#9ca3af;">${friend.expiry_date !== 'Unknown' ? friend.expiry_date : ''}${daysText}</span>
+                                    <span style="font-size:11px; color:var(--text-muted);">${friend.expiry_date !== 'Unknown' ? friend.expiry_date : ''}${daysText}</span>
                                 </div>
                                 <button onclick="toggleFriendRenewTab('${friendIdSafe}', '${friend.friend_username}')"
                                     style="background:transparent; color:#22c55e; border:1px solid rgba(34,197,94,0.6); padding:5px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer;">
@@ -2154,7 +2199,7 @@
                 <p style="margin:0 0 6px 0;">1️⃣ Tap the <b>Share</b> button at the bottom of the screen</p>
                 <p style="margin:0 0 6px 0;">2️⃣ Tap <b>"Open in Safari"</b></p>
                 <p style="margin:0 0 10px 0;">3️⃣ Once in Safari, tap <b>Share</b> again (□↑)</p>
-                <p style="margin:0 0 6px 0; color:#94a3b8; font-size:12px;">Already in Safari? Just:</p>
+                <p style="margin:0 0 6px 0; color:var(--text-muted); font-size:12px;">Already in Safari? Just:</p>
                 <p style="margin:0 0 6px 0;">1️⃣ Tap the <b>Share</b> button (□↑) at the bottom</p>
                 <p style="margin:0 0 6px 0;">2️⃣ Scroll <b>down</b> in the menu that appears</p>
                 <p style="margin:0 0 6px 0;">3️⃣ Tap <b>"Add to Home Screen"</b></p>
@@ -2199,12 +2244,12 @@
                            style="display:block; text-align:center; text-decoration:none; box-sizing:border-box;">
                             Open Telegram to Finish Linking
                         </a>
-                        <p style="font-size:11px; color:#94a3b8; margin-top:6px;">
+                        <p style="font-size:11px; color:var(--text-muted); margin-top:6px;">
                             This opens Telegram and starts a chat with our bot. Tap <b>Start</b> when it opens -
                             that's the only thing Telegram itself requires. This page will update on its own
                             once that's done, no need to refresh.
                         </p>
-                        <p id="telegram-waiting-status" style="font-size:11px; color:#60a5fa; margin-top:4px;">
+                        <p id="telegram-waiting-status" style="font-size:11px; color:var(--link); margin-top:4px;">
                             ⏳ Waiting for you to finish linking in Telegram...
                         </p>
                     `;
@@ -2264,7 +2309,7 @@
                            style="display:block; text-align:center; text-decoration:none; box-sizing:border-box;">
                             Open Telegram to Finish Linking
                         </a>
-                        <p style="font-size:11px; color:#94a3b8; margin-top:8px;">
+                        <p style="font-size:11px; color:var(--text-muted); margin-top:8px;">
                             Tap <b>Start</b> when Telegram opens. This closes automatically once you're linked.
                         </p>
                     `;
@@ -2293,7 +2338,7 @@
             const query = document.getElementById('search-input').value;
             const resultsDiv = document.getElementById('results');
             if(!query) return;
-            resultsDiv.innerHTML = '<p style="color:#94a3b8; grid-column:1/-1;">Searching...</p>';
+            resultsDiv.innerHTML = '<p style="color:var(--text-muted); grid-column:1/-1;">Searching...</p>';
             mediaResultsCache = {};
             try {
                 const response = await fetch(`/search_media?q=${encodeURIComponent(query)}`);
@@ -2532,7 +2577,7 @@
                     const channels = await resp.json();
                     popup.innerHTML = '';
                     if (!channels.length) {
-                        popup.innerHTML = '<div style="padding:6px 8px; font-size:12px; color:#9ca3af;">No channels found.</div>';
+                        popup.innerHTML = '<div style="padding:6px 8px; font-size:12px; color:var(--text-muted);">No channels found.</div>';
                         popup.style.display = 'block';
                         return;
                     }
@@ -2541,18 +2586,18 @@
                         row.style.padding = '6px 8px';
                         row.style.fontSize = '12px';
                         row.style.cursor = 'pointer';
-                        row.style.borderBottom = '1px solid #334155';
+                        row.style.borderBottom = '1px solid var(--bg-muted)';
                         row.style.display = 'flex';
                         row.style.alignItems = 'center';
                         row.style.gap = '8px';
                         const logoImg = ch.logo_url
-                            ? `<img src="${ch.logo_url}" style="width:28px; height:28px; object-fit:contain; border-radius:4px; background-color:#0f172a;" onerror="this.style.display='none';">`
-                            : `<div style="width:28px; height:28px; border-radius:4px; background-color:#334155; flex-shrink:0;"></div>`;
+                            ? `<img src="${ch.logo_url}" style="width:28px; height:28px; object-fit:contain; border-radius:4px; background-color:var(--bg-main);" onerror="this.style.display='none';">`
+                            : `<div style="width:28px; height:28px; border-radius:4px; background-color:var(--bg-muted); flex-shrink:0;"></div>`;
                         row.innerHTML = `
                             ${logoImg}
                             <div>
                                 <strong>${ch.name}</strong><br>
-                                <span style="font-size:11px;color:#9ca3af;">ID: ${ch.stream_id}</span>
+                                <span style="font-size:11px;color:var(--text-muted);">ID: ${ch.stream_id}</span>
                             </div>
                         `;
                         row.onclick = () => {
@@ -2620,7 +2665,7 @@
             const query = document.getElementById('vod-search-box').value;
             const resultsDiv = document.getElementById('vod-search-results');
             if (!query.trim()) return;
-            resultsDiv.innerHTML = '<p style="color:#94a3b8; grid-column:1/-1;">Searching...</p>';
+            resultsDiv.innerHTML = '<p style="color:var(--text-muted); grid-column:1/-1;">Searching...</p>';
             try {
                 const resp = await fetch(`/search_vod_catalog?q=${encodeURIComponent(query.trim())}`);
                 const data = await resp.json();
@@ -3038,14 +3083,14 @@
             try {
                 const resp = await fetch('/get_my_suggestions');
                 const data = await resp.json();
-                if (!data.length) { el.innerHTML = '<p style="font-size:12px; color:#64748b;">No suggestions yet.</p>'; return; }
+                if (!data.length) { el.innerHTML = '<p style="font-size:12px; color:var(--text-dim);">No suggestions yet.</p>'; return; }
                 el.innerHTML = data.map(s => `
-                    <div style="border-bottom:1px solid #1e293b; padding:10px 0;">
-                        <div style="font-size:13px; color:#e2e8f0;">${s.suggestion}</div>
-                        <div style="font-size:11px; color:#64748b; margin-top:4px;">${s.created_at.split(' ')[0]}
+                    <div style="border-bottom:1px solid var(--bg-surface); padding:10px 0;">
+                        <div style="font-size:13px; color:var(--text-secondary);">${s.suggestion}</div>
+                        <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">${s.created_at.split(' ')[0]}
                             &nbsp;·&nbsp; <span style="color:${s.status==='Replied'?'#4ade80':'#fbbf24'};">${s.status}</span>
                         </div>
-                        ${s.admin_reply ? `<div style="margin-top:8px; background:#0f172a; border-left:3px solid #4ade80; padding:8px 10px; border-radius:4px; font-size:12px; color:#94a3b8;">
+                        ${s.admin_reply ? `<div style="margin-top:8px; background:var(--bg-main); border-left:3px solid #4ade80; padding:8px 10px; border-radius:4px; font-size:12px; color:var(--text-muted);">
                             <span style="color:#4ade80; font-weight:bold;">Reply:</span> ${s.admin_reply}
                         </div>` : ''}
                     </div>`).join('');
@@ -3101,10 +3146,10 @@
                 el.innerHTML = fixtures.map(f => `
                     <div class="home-list-item">
                         <div class="grow">
-                            <div class="title">${esc(f.home)} <span style="color:#64748b; font-weight:normal;">vs</span> ${esc(f.away)}</div>
-                            <div style="font-size:11px; color:#94a3b8;">${esc(f.date)} · <b style="color:#fff;">${esc(f.time)}</b>${f.competition ? ' · ' + esc(f.competition) : ''}</div>
+                            <div class="title">${esc(f.home)} <span style="color:var(--text-dim); font-weight:normal;">vs</span> ${esc(f.away)}</div>
+                            <div style="font-size:11px; color:var(--text-muted);">${esc(f.date)} · <b style="color:#fff;">${esc(f.time)}</b>${f.competition ? ' · ' + esc(f.competition) : ''}</div>
                         </div>
-                        <span style="font-size:11px; font-weight:bold; color:${f.channel ? '#4ade80' : '#64748b'}; text-align:right;">📺 ${f.channel ? esc(f.channel) : 'TBC'}</span>
+                        <span style="font-size:11px; font-weight:bold; color:${f.channel ? '#4ade80' : 'var(--text-dim)'}; text-align:right;">📺 ${f.channel ? esc(f.channel) : 'TBC'}</span>
                     </div>`).join('');
             } catch (e) {
                 el.innerHTML = '<p style="margin:6px 0 0;">Could not load matches.</p>';
@@ -3143,17 +3188,17 @@
                     <span style="font-size:14px;">📺</span>
                     <span style="font-size:12px; font-weight:bold; color:#4ade80;">${f.channel}</span>
                    </div>`
-                : `<div style="margin-top:4px; font-size:11px; color:#64748b;">📺 Channel TBC</div>`;
+                : `<div style="margin-top:4px; font-size:11px; color:var(--text-dim);">📺 Channel TBC</div>`;
 
-            return `<div style="padding:10px 0; border-bottom:1px solid #1e293b;">
+            return `<div style="padding:10px 0; border-bottom:1px solid var(--bg-surface);">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
                     ${f.home_crest ? `<img src="${f.home_crest}" style="width:22px;height:22px;object-fit:contain;" onerror="this.style.display='none'">` : ''}
                     <span style="font-size:14px; font-weight:bold; color:#fff;">${f.home}</span>
-                    <span style="color:#64748b; font-size:12px;">vs</span>
+                    <span style="color:var(--text-dim); font-size:12px;">vs</span>
                     ${f.away_crest ? `<img src="${f.away_crest}" style="width:22px;height:22px;object-fit:contain;" onerror="this.style.display='none'">` : ''}
                     <span style="font-size:14px; font-weight:bold; color:#fff;">${f.away}</span>
                 </div>
-                <div style="font-size:12px; color:#94a3b8;">
+                <div style="font-size:12px; color:var(--text-muted);">
                     🗓 ${f.date} &nbsp;⏰ <strong style="color:#fff;">${f.time}</strong>
                     &nbsp;·&nbsp; <span style="color:#818cf8;">${f.competition}</span>
                 </div>
@@ -3169,13 +3214,14 @@
 
             const fixturesHtml = (t.fixtures && t.fixtures.length)
                 ? t.fixtures.map(f => renderFixtureRow(f)).join('')
-                : `<p style="font-size:12px; color:#64748b; margin:8px 0 0 0;">No fixtures in the next 30 days.</p>`;
+                : `<p style="font-size:12px; color:var(--text-dim); margin:8px 0 0 0;">No fixtures in the next 30 days.</p>`;
 
-            return `<div style="border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:12px;" id="team-card-${t.team_id}">
+            return `<div style="border:1px solid var(--bg-muted); border-radius:8px; padding:12px; margin-bottom:12px;" id="team-card-${t.team_id}">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                     <div>
+                        ${t.crest_url ? `<img src="${t.crest_url}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:6px;" onerror="this.style.display='none'">` : ''}
                         <span style="font-size:14px; font-weight:bold; color:#fff;">${t.team_name}</span>
-                        <span style="font-size:11px; color:#64748b; margin-left:6px;">${t.league}</span>
+                        <span style="font-size:11px; color:var(--text-dim); margin-left:6px;">${t.league}</span>
                     </div>
                     ${unfollowBtn}
                 </div>
@@ -3194,7 +3240,7 @@
                     return;
                 }
                 if (!data.teams.length) {
-                    el.innerHTML = '<p style="font-size:12px; color:#64748b;">No teams followed yet. Tap "+ Follow a Team" to get match alerts.</p>';
+                    el.innerHTML = '<p style="font-size:12px; color:var(--text-dim);">No teams followed yet. Tap "+ Follow a Team" to get match alerts.</p>';
                     myTeamIds = new Set();
                     return;
                 }
@@ -3205,7 +3251,7 @@
                 // If any teams have no cached fixtures yet, show a notice and reload in 12s
                 if (data.refreshing) {
                     const notice = document.createElement('p');
-                    notice.style.cssText = 'font-size:11px; color:#94a3b8; margin-top:8px;';
+                    notice.style.cssText = 'font-size:11px; color:var(--text-muted); margin-top:8px;';
                     notice.textContent = '⏳ Fetching latest fixtures in the background — refreshing shortly...';
                     el.appendChild(notice);
                     setTimeout(() => { sportsLoaded = false; loadNextFixtures(); }, 12000);
@@ -3228,20 +3274,20 @@
 
         function renderTeamPicker(teams) {
             const el = document.getElementById('team-picker-list');
-            if (!teams.length) { el.innerHTML = '<p style="font-size:12px;color:#64748b;">No teams found.</p>'; return; }
+            if (!teams.length) { el.innerHTML = '<p style="font-size:12px;color:var(--text-dim);">No teams found.</p>'; return; }
             let lastLeague = '';
             el.innerHTML = '';
             teams.forEach(t => {
                 if (t.competition !== lastLeague) {
                     const hdr = document.createElement('div');
-                    hdr.style.cssText = 'font-size:10px; font-weight:bold; color:#64748b; text-transform:uppercase; padding:8px 0 4px; letter-spacing:0.05em;';
+                    hdr.style.cssText = 'font-size:10px; font-weight:bold; color:var(--text-dim); text-transform:uppercase; padding:8px 0 4px; letter-spacing:0.05em;';
                     hdr.textContent = t.competition;
                     el.appendChild(hdr);
                     lastLeague = t.competition;
                 }
                 const following = myTeamIds.has(parseInt(t.id));
                 const row = document.createElement('div');
-                row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1e293b;';
+                row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--bg-surface);';
                 row.innerHTML = `
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${t.crest ? `<img src="${t.crest}" style="width:20px;height:20px;object-fit:contain;" onerror="this.style.display='none'">` : ''}
@@ -3263,10 +3309,11 @@
         async function toggleTeamSub(teamId, teamName, league, btn) {
             const following = myTeamIds.has(parseInt(teamId));
             const url = following ? '/sports/unsubscribe' : '/sports/subscribe';
+            const picked = (allTeams || []).find(t => parseInt(t.id) === parseInt(teamId)) || {};
             try {
                 const resp = await fetch(url, {
                     method: 'POST', headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({team_id: teamId, team_name: teamName, league: league})
+                    body: JSON.stringify({team_id: teamId, team_name: teamName, league: league, crest: picked.crest || ''})
                 });
                 const data = await resp.json();
                 if (data.success) {
@@ -3275,6 +3322,7 @@
                     const q = document.getElementById('team-search-input').value;
                     renderTeamPicker(q ? allTeams.filter(t => t.name.toLowerCase().includes(q.toLowerCase())) : allTeams);
                     loadNextFixtures();
+                    if (typeof handleSportThemeResponse === 'function') handleSportThemeResponse(data);
                 }
             } catch(e) {}
         }
@@ -3286,7 +3334,12 @@
                     body: JSON.stringify({team_id: teamId})
                 });
                 const data = await resp.json();
-                if (data.success) { myTeamIds.delete(parseInt(teamId)); sportsLoaded = false; loadNextFixtures(); }
+                if (data.success) {
+                    myTeamIds.delete(parseInt(teamId));
+                    sportsLoaded = false;
+                    loadNextFixtures();
+                    if (typeof handleSportThemeResponse === 'function') handleSportThemeResponse(data);
+                }
             } catch(e) {}
         }
 
@@ -3321,17 +3374,25 @@
         function renderWn(type) {
             const grid = document.getElementById(`wn-${type}`);
             const items = wnData[type] || [];
-            if (!items.length) { grid.innerHTML = '<p style="font-size:11px;color:#64748b;grid-column:1/-1;">Nothing yet — check back after the next sync.</p>'; return; }
+            if (!items.length) { grid.innerHTML = '<p style="font-size:11px;color:var(--text-dim);grid-column:1/-1;">Nothing yet — check back after the next sync.</p>'; return; }
             grid.innerHTML = items.map(i => `
                 <div class="wn-tile">
                     ${i.poster
                         ? `<img src="${i.poster}" alt="${i.title}" style="width:100%;border-radius:4px;margin-bottom:4px;display:block;">`
-                        : `<div style="width:100%;aspect-ratio:2/3;background:#1e293b;border-radius:4px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`
+                        : `<div style="width:100%;aspect-ratio:2/3;background:var(--bg-surface);border-radius:4px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:20px;">🎬</div>`
                     }
                     ${i.title}<span class="yr">${i.year||''}</span>
                 </div>`).join('');
         }
     </script>
+    <div id="theme-prompt-overlay">
+        <div class="theme-prompt-box">
+            <h3>Which team would you like for your portal theme?</h3>
+            <p>Pick one of your followed teams, or keep the Default look.</p>
+            <div id="theme-prompt-options" class="theme-grid"></div>
+        </div>
+    </div>
+    <script src="/static/portal-theme.js"></script>
     <!-- Bottom tab bar (phones only) -->
     <div class="bottom-tabs" role="navigation" aria-label="Quick navigation">
         <button data-tab="home" class="active" onclick="goDash('home')"><span class="ic">🏠</span>Home</button>

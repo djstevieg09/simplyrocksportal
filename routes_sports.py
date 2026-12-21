@@ -20,6 +20,14 @@ from portal_core import (
     sqlite3,
     timedelta,
 )
+from portal_themes import (
+    apply_subscribe_theme,
+    apply_unsubscribe_theme,
+    backfill_missing_crests,
+    default_crest_url,
+    store_crest_url,
+)
+from team_themes import lookup_palette
 
 # Competitions shown in the team picker
 TEAM_PICKER_COMPETITIONS = {
@@ -102,13 +110,15 @@ def sports_teams():
             if team_id in seen_ids:
                 continue
             seen_ids.add(team_id)
+            team_name = t.get('shortName') or t.get('name', '')
             teams.append({
                 'id': team_id,
-                'name': t.get('shortName') or t.get('name', ''),
+                'name': team_name,
                 'full_name': t.get('name', ''),
                 'crest': t.get('crest', ''),
                 'competition': comp_name,
                 'comp_id': comp_id,
+                'palette': lookup_palette(team_id, team_name),
             })
 
     teams.sort(key=lambda x: (x['competition'], x['name']))
@@ -121,14 +131,21 @@ def sports_my_teams():
     if not session.get('logged_in'):
         return jsonify({'teams': []}), 401
     username = session.get('username')
+    backfill_missing_crests(DB_FILE, username)
     with sqlite3.connect(DB_FILE) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT team_id, team_name, league FROM sports_team_subscriptions WHERE username = ?",
+            "SELECT team_id, team_name, league, crest_url FROM sports_team_subscriptions WHERE username = ?",
             (username,)
         )
-        return jsonify({'teams': [dict(r) for r in cursor.fetchall()]})
+        teams = []
+        for row in cursor.fetchall():
+            item = dict(row)
+            item['crest_url'] = item.get('crest_url') or default_crest_url(item.get('team_id'))
+            item['palette'] = lookup_palette(item.get('team_id'), item.get('team_name'))
+            teams.append(item)
+        return jsonify({'teams': teams})
 
 
 @app.route('/sports/subscribe', methods=['POST'])
@@ -141,18 +158,25 @@ def sports_subscribe():
     team_id = data.get('team_id')
     team_name = (data.get('team_name') or '').strip()
     league = (data.get('league') or '').strip()
+    crest_url = (data.get('crest') or data.get('crest_url') or '').strip() or default_crest_url(team_id)
     if not team_id or not team_name:
         return jsonify({'success': False, 'message': 'Missing team info'}), 400
     try:
         with sqlite3.connect(DB_FILE) as conn:
             conn.execute(
-                'INSERT OR IGNORE INTO sports_team_subscriptions (username, team_id, team_name, league) VALUES (?,?,?,?)',
-                (username, team_id, team_name, league)
+                'INSERT OR IGNORE INTO sports_team_subscriptions (username, team_id, team_name, league, crest_url) VALUES (?,?,?,?,?)',
+                (username, team_id, team_name, league, crest_url)
             )
             conn.commit()
+        store_crest_url(DB_FILE, username, team_id, crest_url)
+        theme = apply_subscribe_theme(DB_FILE, username, team_id, team_name)
         # Refresh fixture cache in background — don't block the response
         Thread(target=refresh_team_fixture, args=(team_id, team_name), daemon=True).start()
-        return jsonify({'success': True, 'message': f'Subscribed to {team_name}'})
+        return jsonify({
+            'success': True,
+            'message': f'Subscribed to {team_name}',
+            'theme': theme,
+        })
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
@@ -172,7 +196,8 @@ def sports_unsubscribe():
                 (username, team_id)
             )
             conn.commit()
-        return jsonify({'success': True})
+        theme = apply_unsubscribe_theme(DB_FILE, username, team_id)
+        return jsonify({'success': True, 'theme': theme})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
@@ -197,11 +222,12 @@ def sports_next_fixtures():
 
     username = session.get('username')
     try:
+        backfill_missing_crests(DB_FILE, username)
         with sqlite3.connect(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT team_id, team_name, league, next_fixture_json, next_channel FROM sports_team_subscriptions WHERE username = ?",
+                "SELECT team_id, team_name, league, next_fixture_json, next_channel, crest_url FROM sports_team_subscriptions WHERE username = ?",
                 (username,)
             )
             rows = cursor.fetchall()
@@ -224,6 +250,8 @@ def sports_next_fixtures():
                 'team_id': row['team_id'],
                 'team_name': row['team_name'],
                 'league': row['league'],
+                'crest_url': row['crest_url'] or default_crest_url(row['team_id']),
+                'palette': lookup_palette(row['team_id'], row['team_name']),
                 'fixtures': fixtures,
             })
 

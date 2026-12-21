@@ -21,6 +21,7 @@ from portal_core import (
     session,
     sqlite3,
     time,
+    connect_db,
 )
 
 # --- TELEGRAM GROUP AUTO-REPLY ---
@@ -156,7 +157,9 @@ def handle_telegram_callback(callback_query):
     try:
         if action == 'mark_added':
             req_id = int(raw_id)
-            with sqlite3.connect(DB_FILE) as conn:
+            notify_user = None
+            notify_title = None
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute('SELECT username, title FROM requests WHERE id = ?', (req_id,))
@@ -170,15 +173,20 @@ def handle_telegram_callback(callback_query):
                         (req_id,)
                     )
                     conn.commit()
-                    send_telegram_message_to_user(
-                        req_row['username'],
-                        f"🎉 Good news! Your request for \"{req_row['title']}\" has been added to the system."
-                    )
+                    notify_user = req_row['username']
+                    notify_title = req_row['title']
                     result_text = f"Marked '{req_row['title']}' as added"
+            if notify_user:
+                send_telegram_message_to_user(
+                    notify_user,
+                    f"🎉 Good news! Your request for \"{notify_title}\" has been added to the system."
+                )
 
         elif action == 'clear_channel':
             report_id = int(raw_id)
-            with sqlite3.connect(DB_FILE) as conn:
+            notify_user = None
+            notify_channel = None
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute('SELECT username, channel_name FROM channel_reports WHERE id = ?', (report_id,))
@@ -189,15 +197,20 @@ def handle_telegram_callback(callback_query):
                 else:
                     cursor.execute('DELETE FROM channel_reports WHERE id = ?', (report_id,))
                     conn.commit()
-                    send_telegram_message_to_user(
-                        row['username'],
-                        f"✅ Your channel fault report for \"{row['channel_name']}\" has been fixed."
-                    )
+                    notify_user = row['username']
+                    notify_channel = row['channel_name']
                     result_text = f"Fixed: {row['channel_name']}"
+            if notify_user:
+                send_telegram_message_to_user(
+                    notify_user,
+                    f"✅ Your channel fault report for \"{notify_channel}\" has been fixed."
+                )
 
         elif action == 'clear_vod':
             report_id = int(raw_id)
-            with sqlite3.connect(DB_FILE) as conn:
+            notify_user = None
+            notify_title = None
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute('SELECT username, title FROM vod_reports WHERE id = ?', (report_id,))
@@ -208,15 +221,20 @@ def handle_telegram_callback(callback_query):
                 else:
                     cursor.execute('DELETE FROM vod_reports WHERE id = ?', (report_id,))
                     conn.commit()
-                    send_telegram_message_to_user(
-                        row['username'],
-                        f"✅ Your VOD fault report for \"{row['title']}\" has been fixed."
-                    )
+                    notify_user = row['username']
+                    notify_title = row['title']
                     result_text = f"Fixed: {row['title']}"
+            if notify_user:
+                send_telegram_message_to_user(
+                    notify_user,
+                    f"✅ Your VOD fault report for \"{notify_title}\" has been fixed."
+                )
 
         elif action == 'clear_app':
             report_id = int(raw_id)
-            with sqlite3.connect(DB_FILE) as conn:
+            notify_user = None
+            notify_app = None
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute('SELECT username, app_name FROM app_reports WHERE id = ?', (report_id,))
@@ -227,11 +245,14 @@ def handle_telegram_callback(callback_query):
                 else:
                     cursor.execute('DELETE FROM app_reports WHERE id = ?', (report_id,))
                     conn.commit()
-                    send_telegram_message_to_user(
-                        row['username'],
-                        f"✅ Your app issue report ({row['app_name']}) has been resolved."
-                    )
+                    notify_user = row['username']
+                    notify_app = row['app_name']
                     result_text = f"Resolved: {row['app_name']} ({row['username']})"
+            if notify_user:
+                send_telegram_message_to_user(
+                    notify_user,
+                    f"✅ Your app issue report ({notify_app}) has been resolved."
+                )
 
         elif action == 'accept_renewal':
             job_id = int(raw_id)
@@ -248,7 +269,8 @@ def handle_telegram_callback(callback_query):
         elif action == 'accept_connection_upgrade':
             job_id = int(raw_id)
             try:
-                with sqlite3.connect(DB_FILE) as conn:
+                notify_user = None
+                with connect_db(DB_FILE) as conn:
                     conn.row_factory = sqlite3.Row
                     cursor2 = conn.cursor()
                     cursor2.execute("SELECT * FROM connection_upgrade_jobs WHERE id = ?", (job_id,))
@@ -262,12 +284,14 @@ def handle_telegram_callback(callback_query):
                             (job_id,)
                         )
                         conn.commit()
-                        send_telegram_message_to_user(
-                            job['username'],
-                            "➕ Your extra connection has been added! You can now stream on an additional device."
-                        )
-                        log_activity("Admin (Telegram)", f"Connection upgrade applied for {job['username']}")
+                        notify_user = job['username']
                         result_text = f"Connection upgrade marked done for {job['username']}"
+                if notify_user:
+                    send_telegram_message_to_user(
+                        notify_user,
+                        "➕ Your extra connection has been added! You can now stream on an additional device."
+                    )
+                    log_activity("Admin (Telegram)", f"Connection upgrade applied for {notify_user}")
             except Exception as e:
                 success = False
                 result_text = str(e)
@@ -288,7 +312,8 @@ def handle_telegram_callback(callback_query):
 
         elif action == 'mark_spotify':
             order_id = int(raw_id)
-            with sqlite3.connect(DB_FILE) as conn:
+            notify_user = None
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute('SELECT portal_username, spotify_username, status FROM spotify_orders WHERE id = ?', (order_id,))
@@ -302,8 +327,10 @@ def handle_telegram_callback(callback_query):
                 else:
                     cursor.execute("UPDATE spotify_orders SET status = 'Upgraded' WHERE id = ?", (order_id,))
                     conn.commit()
-                    send_telegram_message_to_user(order['portal_username'], "🎵 Your Spotify account has been upgraded!")
+                    notify_user = order['portal_username']
                     result_text = f"Upgraded: {order['spotify_username']}"
+            if notify_user:
+                send_telegram_message_to_user(notify_user, "🎵 Your Spotify account has been upgraded!")
 
         else:
             success = False
@@ -489,27 +516,31 @@ def telegram_webhook():
             )
             return jsonify({'ok': True})
 
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute("SELECT username, used FROM telegram_link_tokens WHERE token = ?", (token,))
             row = cursor.fetchone()
 
             if not row:
-                send_telegram_message_raw(chat_id, "This link is invalid or has expired. Please generate a new one from the portal dashboard.")
-                return jsonify({'ok': True})
-            if row['used']:
-                send_telegram_message_raw(chat_id, "This link has already been used.")
-                return jsonify({'ok': True})
+                link_error = "This link is invalid or has expired. Please generate a new one from the portal dashboard."
+                username = None
+            elif row['used']:
+                link_error = "This link has already been used."
+                username = None
+            else:
+                link_error = None
+                username = row['username']
+                cursor.execute(
+                    "UPDATE portal_users SET telegram_chat_id = ? WHERE LOWER(username) = LOWER(?)",
+                    (str(chat_id), username.lower())
+                )
+                cursor.execute("UPDATE telegram_link_tokens SET used = 1 WHERE token = ?", (token,))
+                conn.commit()
 
-            username = row['username']
-
-            cursor.execute(
-                "UPDATE portal_users SET telegram_chat_id = ? WHERE LOWER(username) = LOWER(?)",
-                (str(chat_id), username.lower())
-            )
-            cursor.execute("UPDATE telegram_link_tokens SET used = 1 WHERE token = ?", (token,))
-            conn.commit()
+        if link_error:
+            send_telegram_message_raw(chat_id, link_error)
+            return jsonify({'ok': True})
 
         send_telegram_message_raw(
             chat_id,
@@ -543,7 +574,7 @@ def get_telegram_link():
     token = secrets.token_urlsafe(16)
 
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 "INSERT INTO telegram_link_tokens (token, username) VALUES (?, ?)",
@@ -570,7 +601,7 @@ def check_telegram_link_status():
 
     username = session.get('username')
     try:
-        with sqlite3.connect(DB_FILE) as conn:
+        with connect_db(DB_FILE) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             cursor.execute(

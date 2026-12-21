@@ -8,8 +8,8 @@ from datetime import date
 # Use a throwaway DB before importing the Flask app.
 TEST_DB = os.path.join(tempfile.gettempdir(), "simplyrocks_theme_test.db")
 os.environ["PORTAL_DB_FILE"] = TEST_DB
-if os.path.exists(TEST_DB):
-    os.remove(TEST_DB)
+from portal_db import remove_sqlite_files  # noqa: E402
+remove_sqlite_files(TEST_DB)
 
 from team_themes import (  # noqa: E402
     CHAMPIONSHIP_TEAMS,
@@ -92,8 +92,7 @@ class ThemeLookupTests(unittest.TestCase):
 
 class MigrationAndApiTests(unittest.TestCase):
     def setUp(self):
-        if os.path.exists(TEST_DB):
-            os.remove(TEST_DB)
+        remove_sqlite_files(TEST_DB)
         init_db()
         app.config["TESTING"] = True
         app.config["SESSION_COOKIE_SECURE"] = False
@@ -102,8 +101,7 @@ class MigrationAndApiTests(unittest.TestCase):
 
     def test_migrations_on_existing_db_are_idempotent(self):
         legacy = os.path.join(tempfile.gettempdir(), "simplyrocks_legacy_theme.db")
-        if os.path.exists(legacy):
-            os.remove(legacy)
+        remove_sqlite_files(legacy)
         conn = sqlite3.connect(legacy)
         conn.execute(
             """

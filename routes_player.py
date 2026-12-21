@@ -21,6 +21,7 @@ from portal_core import (
     send_from_directory,
     session,
     sqlite3,
+    connect_db,
     stream_with_context,
     time,
     url_for,
@@ -191,7 +192,7 @@ def ios_player_silent_auth():
 
     if not password:
         try:
-            with sqlite3.connect(DB_FILE) as conn:
+            with connect_db(DB_FILE) as conn:
                 conn.row_factory = sqlite3.Row
                 c = conn.cursor()
                 c.execute(

@@ -46,7 +46,7 @@ app.config['SESSION_COOKIE_SECURE'] = True
 DEFAULT_DNS = "http://simplyrocks.org:80"
 FOOTBALL_API_KEY = os.environ.get('FOOTBALL_API_KEY')
 
-DB_FILE = "/data/database.db"
+DB_FILE = os.environ.get("PORTAL_DB_FILE", "/data/database.db")
 
 # --- 3. QUEUE STORAGE CONFIGURATIONS ---
 NOTIFICATION_QUEUE = Queue()
@@ -545,11 +545,25 @@ def init_db():
             if "duplicate column name" not in str(e).lower():
                 print(f"DATABASE UPDATE NOTICE: {e}")
 
-        for col in ['next_fixture_json TEXT', 'next_channel TEXT', 'fixture_updated_at DATETIME']:
-            try:
-                cursor.execute(f"ALTER TABLE sports_team_subscriptions ADD COLUMN {col}")
-            except sqlite3.OperationalError:
-                pass  # Column already exists
+        def _table_columns(table_name):
+            cursor.execute(f"PRAGMA table_info({table_name})")
+            return {row[1] for row in cursor.fetchall()}
+
+        def _add_column_if_missing(table_name, column_name, column_decl):
+            if column_name not in _table_columns(table_name):
+                cursor.execute(
+                    f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_decl}"
+                )
+
+        sports_columns = _table_columns("sports_team_subscriptions")
+        if sports_columns:
+            for col_name, col_decl in (
+                ("next_fixture_json", "TEXT"),
+                ("next_channel", "TEXT"),
+                ("fixture_updated_at", "DATETIME"),
+                ("crest_url", "TEXT"),
+            ):
+                _add_column_if_missing("sports_team_subscriptions", col_name, col_decl)
 
         # Free-text notes field so the admin can record things like
         # "changed password on 01/08/2026" against a specific order.
@@ -642,9 +656,34 @@ def init_db():
                 next_fixture_json TEXT DEFAULT NULL,
                 next_channel TEXT DEFAULT NULL,
                 fixture_updated_at DATETIME DEFAULT NULL,
+                crest_url TEXT DEFAULT NULL,
                 UNIQUE(username, team_id)
             )
         ''')
+
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS user_theme_preferences (
+                username TEXT PRIMARY KEY,
+                theme_mode TEXT NOT NULL DEFAULT 'default',
+                theme_team_id INTEGER,
+                theme_team_name TEXT,
+                theme_seasonal_id TEXT,
+                overlay_mode TEXT NOT NULL DEFAULT 'off',
+                overlay_season TEXT,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        theme_pref_columns = _table_columns("user_theme_preferences")
+        if theme_pref_columns:
+            _add_column_if_missing("user_theme_preferences", "theme_mode", "TEXT NOT NULL DEFAULT 'default'")
+            _add_column_if_missing("user_theme_preferences", "theme_team_id", "INTEGER")
+            _add_column_if_missing("user_theme_preferences", "theme_team_name", "TEXT")
+            _add_column_if_missing("user_theme_preferences", "theme_seasonal_id", "TEXT")
+            _add_column_if_missing("user_theme_preferences", "overlay_mode", "TEXT NOT NULL DEFAULT 'off'")
+            _add_column_if_missing("user_theme_preferences", "overlay_season", "TEXT")
+            _add_column_if_missing("user_theme_preferences", "updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP")
+        if "crest_url" not in _table_columns("sports_team_subscriptions"):
+            _add_column_if_missing("sports_team_subscriptions", "crest_url", "TEXT")
 
         # Connection upgrade jobs — separate from renewal_jobs since adding
         # a connection doesn't extend the subscription, it just increases
@@ -1349,6 +1388,26 @@ def refresh_team_fixture(team_id, team_name):
     # Keep next_channel as the channel for the very next match (for notifications)
     first_channel = next_3[0]['channel'] if next_3 else None
 
+    crest_url = ''
+    for match in upcoming[:3]:
+        home = match.get('homeTeam') or {}
+        away = match.get('awayTeam') or {}
+        if home.get('id') == team_id and home.get('crest'):
+            crest_url = home.get('crest')
+            break
+        if away.get('id') == team_id and away.get('crest'):
+            crest_url = away.get('crest')
+            break
+    if not crest_url:
+        team_info = _football_api(f'teams/{team_id}')
+        if team_info:
+            crest_url = team_info.get('crest') or ''
+    if not crest_url:
+        try:
+            crest_url = f'https://crests.football-data.org/{int(team_id)}.png'
+        except (TypeError, ValueError):
+            crest_url = ''
+
     try:
         with sqlite3.connect(DB_FILE) as conn:
             conn.execute('''
@@ -1356,6 +1415,12 @@ def refresh_team_fixture(team_id, team_name):
                 SET next_fixture_json = ?, next_channel = ?, fixture_updated_at = CURRENT_TIMESTAMP
                 WHERE team_id = ?
             ''', (fixtures_json, first_channel, team_id))
+            if crest_url:
+                conn.execute('''
+                    UPDATE sports_team_subscriptions
+                    SET crest_url = ?
+                    WHERE team_id = ? AND (crest_url IS NULL OR crest_url = '')
+                ''', (crest_url, team_id))
             conn.commit()
         print(f"SPORTS: Cached {len(next_3)} fixture(s) for {team_name}", flush=True)
     except Exception as e:

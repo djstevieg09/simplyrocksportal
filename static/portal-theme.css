@@ -1,0 +1,210 @@
+/* Customer portal theme tokens, crest badges, and seasonal overlays.
+   Admin console and TV player do not load this file. */
+
+:root {
+    --bg-main: #0f172a;
+    --bg-surface: #1e293b;
+    --bg-card: #1e293b;
+    --bg-muted: #334155;
+    --border-color: #334155;
+    --border-strong: #475569;
+    --accent: #2563eb;
+    --accent-2: #3b82f6;
+    --accent-bright: #38bdf8;
+    --accent-text: #ffffff;
+    --accent-soft: #60a5fa;
+    --badge-accent: #2563eb;
+    --highlight: #93c5fd;
+    --link: #60a5fa;
+    --text: #ffffff;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --text-soft: #cbd5e1;
+    --text-secondary: #e2e8f0;
+    --nav-active-bg: rgba(37,99,235,0.15);
+    --input-bg: #334155;
+}
+
+#club-crest-watermark {
+    display: none;
+    position: fixed;
+    inset: 70px 0 0 200px;
+    background-repeat: no-repeat;
+    background-position: center 42%;
+    background-size: min(48vw, 420px);
+    opacity: 0.09;
+    pointer-events: none;
+    z-index: 0;
+}
+body.club-theme-active #club-crest-watermark { display: block; }
+.dash-content, .dash-sidebar, nav { position: relative; z-index: 1; }
+
+.club-crest-badge {
+    display: none;
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45));
+}
+body.club-theme-active .club-crest-badge { display: inline-block; }
+.club-crest-badge.nav-badge { width: 26px; height: 26px; }
+.club-crest-badge.sidebar-badge { width: 22px; height: 22px; margin-left: auto; }
+.club-crest-badge.content-badge {
+    position: fixed;
+    right: 16px;
+    bottom: 18px;
+    width: 46px;
+    height: 46px;
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0.95;
+}
+.club-crest-badge.card-badge {
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.theme-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-muted);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.theme-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.45);
+    flex-shrink: 0;
+}
+
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+}
+.theme-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: var(--bg-muted);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px;
+    cursor: pointer;
+}
+.theme-choice.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--nav-active-bg);
+}
+.theme-choice img { width: 24px; height: 24px; object-fit: contain; }
+.theme-choice .meta { font-size: 11px; color: var(--text-muted); }
+.theme-choice .name { font-size: 13px; font-weight: bold; }
+
+.overlay-mode-row, .season-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 12px;
+}
+.overlay-mode-row button, .season-row button {
+    background: var(--bg-muted);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.overlay-mode-row button.active, .season-row button.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+
+#theme-prompt-overlay, #season-overlay-root {
+    pointer-events: none;
+}
+#theme-prompt-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.78);
+    z-index: 1200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    pointer-events: auto;
+}
+#theme-prompt-overlay.open { display: flex; }
+.theme-prompt-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 440px;
+    width: 100%;
+    color: var(--text);
+}
+.theme-prompt-box h3 { margin: 0 0 8px; }
+.theme-prompt-box p { color: var(--text-muted); font-size: 13px; }
+
+#season-overlay-root {
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    overflow: hidden;
+}
+.season-particle {
+    position: absolute;
+    top: -12px;
+    opacity: 0.55;
+    animation-name: season-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+.season-glow {
+    position: absolute;
+    inset: 0;
+    opacity: 0.18;
+}
+.season-edge {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 80px rgba(240,138,36,0.28);
+}
+@keyframes season-fall {
+    0% { transform: translateY(-10vh) translateX(0); }
+    100% { transform: translateY(110vh) translateX(18px); }
+}
+@keyframes season-rise {
+    0% { transform: translateY(110vh); opacity: 0; }
+    20% { opacity: 0.7; }
+    100% { transform: translateY(-10vh); opacity: 0; }
+}
+@keyframes season-twinkle {
+    0%, 100% { opacity: 0.15; }
+    50% { opacity: 0.7; }
+}
+
+@media (max-width: 900px) {
+    #club-crest-watermark { inset: 60px 0 64px 0; background-size: min(70vw, 280px); }
+    .club-crest-badge.content-badge { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .season-particle, .season-glow { animation: none !important; }
+    .season-particle { opacity: 0.28; }
+}

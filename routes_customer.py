@@ -38,6 +38,7 @@ from portal_core import (
     url_for,
     verify_xtream_credentials,
 )
+from portal_themes import resolve_theme_payload, set_user_theme
 TMDB_API_KEY = os.environ.get('TMDB_API_KEY')
 
 # The PUBLIC client-id used by the PayPal JS SDK in the browser (safe to be
@@ -531,8 +532,28 @@ def dashboard():
         telegram_linked=telegram_linked,
         my_reported_issues=my_reported_issues,
         wallet_balance=wallet_balance,
-        dns=DEFAULT_DNS.rstrip('/')
+        dns=DEFAULT_DNS.rstrip('/'),
+        portal_theme=resolve_theme_payload(DB_FILE, username),
     )
+
+
+@app.route('/account/theme', methods=['GET', 'POST'])
+def account_theme():
+    """Read or update the signed-in user's portal theme and seasonal overlay."""
+    if not session.get('logged_in'):
+        return jsonify({'success': False, 'message': 'Please log in.'}), 401
+    username = session.get('username')
+    if request.method == 'GET':
+        payload = resolve_theme_payload(DB_FILE, username)
+        payload['success'] = True
+        return jsonify(payload)
+
+    data = request.json or {}
+    theme, error = set_user_theme(DB_FILE, username, data)
+    if error:
+        return jsonify({'success': False, 'message': error}), 400
+    theme['success'] = True
+    return jsonify(theme)
 
 
 @app.route('/search_media')

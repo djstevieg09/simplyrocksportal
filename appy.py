@@ -9,6 +9,7 @@ portal_core.py; each routes_*.py module adds one area's pages to it:
     routes_player.py    - TV player (iOS web player) and stream proxy
     routes_sports.py    - Sport tab: fixtures and team following
     routes_telegram.py  - Telegram webhook and account linking
+    /account/theme      - customer portal theme and seasonal overlay (routes_customer.py)
 
 New routes go in the module for their area. Every route needs its
 @app.route(...) line, or the page will 404.
